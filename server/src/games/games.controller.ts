@@ -19,6 +19,7 @@ import {
   toSummary,
 } from './game-state';
 import { SeatsService } from './seats.service';
+import { isGameId } from './validation';
 
 @Controller('games')
 export class GamesController {
@@ -52,6 +53,7 @@ export class GamesController {
 
   @Get(':id')
   async get(@Param('id') id: string): Promise<GameState> {
+    if (!isGameId(id)) throw new BadRequestException('invalid game id');
     const game = await this.gameModel.findOne({ gameId: id });
     if (!game) throw new NotFoundException(`game ${id} not found`);
     return toState(game);

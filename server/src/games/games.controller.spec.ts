@@ -6,6 +6,8 @@ import { START_FEN } from './game-state';
 import { GamesController } from './games.controller';
 import { SeatsService } from './seats.service';
 
+const ID = '11111111-1111-4111-8111-111111111111';
+
 describe('GamesController', () => {
   let controller: GamesController;
   let seats: SeatsService;
@@ -86,27 +88,34 @@ describe('GamesController', () => {
   describe('GET /games/:id', () => {
     it('returns the game state', async () => {
       gameModel.findOne.mockResolvedValue({
-        gameId: 'g1',
+        gameId: ID,
         fen: START_FEN,
         history: [],
         whitePlayer: 'Alice',
       });
 
-      expect(await controller.get('g1')).toEqual({
-        gameId: 'g1',
+      expect(await controller.get(ID)).toEqual({
+        gameId: ID,
         fen: START_FEN,
         history: [],
         whitePlayer: 'Alice',
         blackPlayer: undefined,
       });
-      expect(gameModel.findOne).toHaveBeenCalledWith({ gameId: 'g1' });
+      expect(gameModel.findOne).toHaveBeenCalledWith({ gameId: ID });
     });
 
     it('404s for an unknown game', async () => {
       gameModel.findOne.mockResolvedValue(null);
-      await expect(controller.get('nope')).rejects.toBeInstanceOf(
+      await expect(controller.get(ID)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    it('400s for an id that is not a game id, without a lookup', async () => {
+      await expect(controller.get('not-a-uuid')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(gameModel.findOne).not.toHaveBeenCalled();
     });
   });
 });

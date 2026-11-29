@@ -20,6 +20,14 @@ export class Game {
 
   @Prop({ required: false })
   blackPlayer?: string;
+
+  /** SHA-256 of the white seat's token; never sent to clients. */
+  @Prop({ required: false })
+  whiteSeatToken?: string;
+
+  /** SHA-256 of the black seat's token; never sent to clients. */
+  @Prop({ required: false })
+  blackSeatToken?: string;
 }
 
 export const GameSchema = SchemaFactory.createForClass(Game);

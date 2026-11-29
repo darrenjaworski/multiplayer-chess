@@ -6,6 +6,10 @@ import { START_FEN } from './game-state';
 import { Gateway } from './gateway';
 import { SeatsService } from './seats.service';
 
+const GAME = '11111111-1111-4111-8111-111111111111';
+const MISSING = '22222222-2222-4222-8222-222222222222';
+const OTHER = '33333333-3333-4333-8333-333333333333';
+
 const AFTER_E4_FEN =
   'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
@@ -23,13 +27,18 @@ const createClient = (id: string): MockSocket => ({
   leave: jest.fn(),
 });
 
+/** The payload a client received for `event`, from its most recent emit. */
+const lastEmit = (client: MockSocket, event: string) =>
+  [...client.emit.mock.calls].reverse().find(([e]) => e === event)?.[1];
+
 describe('Gateway', () => {
   let gateway: Gateway;
   let server: { in: jest.Mock; emit: jest.Mock };
   let games: Record<string, any>;
+  let gameModel: { findOne: jest.Mock };
 
   /** Stores a game the way POST /games would. */
-  const seed = (gameId = 'g1') => {
+  const seed = (gameId = GAME) => {
     const doc: any = { gameId, fen: START_FEN, history: [] };
     doc.save = jest.fn().mockResolvedValue(doc);
     games[gameId] = doc;
@@ -38,7 +47,7 @@ describe('Gateway', () => {
 
   beforeEach(async () => {
     games = {};
-    const gameModel = {
+    gameModel = {
       findOne: jest
         .fn()
         .mockImplementation(async ({ gameId }) => games[gameId] ?? null),
@@ -65,37 +74,72 @@ describe('Gateway', () => {
   const join = (
     client: MockSocket,
     playerName: string,
-    preferredColor?: 'white' | 'black',
-    gameId = 'g1',
+    extra: {
+      preferredColor?: string;
+      seatToken?: string;
+      gameId?: string;
+    } = {},
   ) =>
     gateway.onJoinGame(
-      { gameId, playerName, preferredColor },
+      { gameId: GAME, playerName, ...extra },
       client as unknown as Socket,
     );
 
-  const move = (client: MockSocket, m: any, gameId = 'g1') =>
+  const move = (client: MockSocket, m: any, gameId = GAME) =>
     gateway.onMakeMove({ gameId, move: m }, client as unknown as Socket);
 
   describe('onJoinGame', () => {
-    it('seats the player, persists the name and tells them their color', async () => {
+    it('seats the player, persists the name and sends their color and token', async () => {
       const alice = createClient('a');
-      await join(alice, 'Alice', 'black');
+      await join(alice, 'Alice', { preferredColor: 'black' });
 
-      expect(games.g1.blackPlayer).toBe('Alice');
-      expect(games.g1.save).toHaveBeenCalled();
-      expect(alice.join).toHaveBeenCalledWith('g1');
-      expect(alice.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
+      expect(games[GAME].blackPlayer).toBe('Alice');
+      expect(games[GAME].save).toHaveBeenCalled();
+      expect(alice.join).toHaveBeenCalledWith(GAME);
+      expect(lastEmit(alice, 'playerAssigned')).toEqual({
+        gameId: GAME,
         color: 'b',
+        seatToken: expect.any(String),
       });
     });
 
-    it('broadcasts the game state to the room', async () => {
+    it('gives a seat back to a reconnecting player who presents its token', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+      const { seatToken } = lastEmit(alice, 'playerAssigned');
+      await join(createClient('b'), 'Bob');
+      gateway.handleDisconnect(alice as unknown as Socket);
+
+      const aliceAgain = createClient('a2');
+      await join(aliceAgain, 'Alice', { seatToken });
+
+      expect(lastEmit(aliceAgain, 'playerAssigned')).toEqual({
+        gameId: GAME,
+        color: 'w',
+      });
+    });
+
+    it('does not let someone take a seat by reusing the player name', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+      await join(createClient('b'), 'Bob');
+      gateway.handleDisconnect(alice as unknown as Socket);
+
+      const impostor = createClient('x');
+      await join(impostor, 'Alice');
+
+      expect(lastEmit(impostor, 'playerAssigned')).toEqual({
+        gameId: GAME,
+        color: null,
+      });
+    });
+
+    it('broadcasts the game state to the room without seat tokens', async () => {
       await join(createClient('a'), 'Alice');
 
-      expect(server.in).toHaveBeenCalledWith('g1');
+      expect(server.in).toHaveBeenCalledWith(GAME);
       expect(server.emit).toHaveBeenCalledWith('gameEvent', {
-        gameId: 'g1',
+        gameId: GAME,
         fen: START_FEN,
         history: [],
         whitePlayer: 'Alice',
@@ -105,13 +149,26 @@ describe('Gateway', () => {
 
     it('tells the client when the game does not exist', async () => {
       const alice = createClient('a');
-      await join(alice, 'Alice', undefined, 'missing');
+      await join(alice, 'Alice', { gameId: MISSING });
 
-      expect(alice.emit).toHaveBeenCalledWith('gameNotFound', {
-        gameId: 'missing',
-      });
+      expect(lastEmit(alice, 'gameNotFound')).toEqual({ gameId: MISSING });
       expect(alice.join).not.toHaveBeenCalled();
-      expect(games.missing).toBeUndefined();
+    });
+
+    it.each([
+      ['a query-operator game id', { gameId: { $ne: '' }, playerName: 'A' }],
+      ['a malformed game id', { gameId: 'g1', playerName: 'A' }],
+      ['a blank name', { gameId: GAME, playerName: '  ' }],
+      ['a non-object body', 'nonsense'],
+    ])('rejects %s before touching the database', async (_label, body: any) => {
+      const client = createClient('a');
+      await gateway.onJoinGame(body, client as unknown as Socket);
+
+      expect(gameModel.findOne).not.toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+      expect(lastEmit(client, 'invalidRequest')).toEqual({
+        event: 'joinGame',
+      });
     });
 
     it('lets open-game lists know when a player takes a seat', async () => {
@@ -131,18 +188,21 @@ describe('Gateway', () => {
   });
 
   describe('leaving', () => {
-    it('leaves the room and frees the seat for reclaiming', async () => {
+    it('leaves the room', async () => {
       const alice = createClient('a');
       await join(alice, 'Alice');
-      gateway.onLeaveGame({ gameId: 'g1' }, alice as unknown as Socket);
+      gateway.onLeaveGame({ gameId: GAME }, alice as unknown as Socket);
 
-      expect(alice.leave).toHaveBeenCalledWith('g1');
+      expect(alice.leave).toHaveBeenCalledWith(GAME);
+    });
 
-      const aliceAgain = createClient('a2');
-      await join(aliceAgain, 'Alice', 'black');
-      expect(aliceAgain.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: 'w',
+    it('ignores a malformed leave request', () => {
+      const alice = createClient('a');
+      gateway.onLeaveGame({ gameId: { $ne: '' } }, alice as unknown as Socket);
+
+      expect(alice.leave).not.toHaveBeenCalled();
+      expect(lastEmit(alice, 'invalidRequest')).toEqual({
+        event: 'leaveGame',
       });
     });
 
@@ -169,22 +229,23 @@ describe('Gateway', () => {
     beforeEach(async () => {
       alice = createClient('a');
       bob = createClient('b');
-      await join(alice, 'Alice', 'white');
+      await join(alice, 'Alice', { preferredColor: 'white' });
       await join(bob, 'Bob');
       server.emit.mockClear();
+      gameModel.findOne.mockClear();
     });
 
     it('applies a legal move, persists it and broadcasts the new state', async () => {
       await move(alice, { from: 'e2', to: 'e4' });
 
-      expect(games.g1.fen).toBe(AFTER_E4_FEN);
-      expect(games.g1.history).toHaveLength(1);
-      expect(games.g1.history[0]).toMatchObject({ san: 'e4' });
-      expect(games.g1.save).toHaveBeenCalled();
-      expect(server.in).toHaveBeenCalledWith('g1');
+      expect(games[GAME].fen).toBe(AFTER_E4_FEN);
+      expect(games[GAME].history).toHaveLength(1);
+      expect(games[GAME].history[0]).toMatchObject({ san: 'e4' });
+      expect(games[GAME].save).toHaveBeenCalled();
+      expect(server.in).toHaveBeenCalledWith(GAME);
       expect(server.emit).toHaveBeenCalledWith(
         'gameEvent',
-        expect.objectContaining({ gameId: 'g1', fen: AFTER_E4_FEN }),
+        expect.objectContaining({ gameId: GAME, fen: AFTER_E4_FEN }),
       );
     });
 
@@ -193,20 +254,18 @@ describe('Gateway', () => {
         move(alice, { from: 'e2', to: 'e5' }),
       ).resolves.toBeUndefined();
 
-      expect(games.g1.fen).toBe(START_FEN);
+      expect(games[GAME].fen).toBe(START_FEN);
       expect(server.emit).not.toHaveBeenCalled();
-      expect(alice.emit).toHaveBeenCalledWith(
-        'invalidMove',
-        expect.objectContaining({ gameId: 'g1', reason: 'illegal move' }),
+      expect(lastEmit(alice, 'invalidMove')).toEqual(
+        expect.objectContaining({ gameId: GAME, reason: 'illegal move' }),
       );
     });
 
     it('rejects a move made out of turn', async () => {
       await move(bob, { from: 'e7', to: 'e5' });
 
-      expect(games.g1.fen).toBe(START_FEN);
-      expect(bob.emit).toHaveBeenCalledWith(
-        'invalidMove',
+      expect(games[GAME].fen).toBe(START_FEN);
+      expect(lastEmit(bob, 'invalidMove')).toEqual(
         expect.objectContaining({ reason: 'not your turn' }),
       );
     });
@@ -216,28 +275,41 @@ describe('Gateway', () => {
       await join(carol, 'Carol');
       await move(carol, { from: 'e2', to: 'e4' });
 
-      expect(games.g1.fen).toBe(START_FEN);
-      expect(carol.emit).toHaveBeenCalledWith(
-        'invalidMove',
+      expect(games[GAME].fen).toBe(START_FEN);
+      expect(lastEmit(carol, 'invalidMove')).toEqual(
         expect.objectContaining({ reason: 'not a player in this game' }),
       );
     });
 
     it('rejects a move for a game the socket has not joined', async () => {
-      await move(alice, { from: 'e2', to: 'e4' }, 'other-game');
+      await move(alice, { from: 'e2', to: 'e4' }, OTHER);
 
-      expect(alice.emit).toHaveBeenCalledWith(
-        'invalidMove',
+      expect(lastEmit(alice, 'invalidMove')).toEqual(
         expect.objectContaining({ reason: 'not a player in this game' }),
       );
     });
 
+    it.each([
+      ['a SAN string', 'e4'],
+      ['an off-board square', { from: 'e2', to: 'e9' }],
+      ['an operator object', { from: { $ne: '' }, to: 'e4' }],
+    ])(
+      'rejects %s as a malformed request without a lookup',
+      async (_label, m) => {
+        await move(alice, m);
+
+        expect(gameModel.findOne).not.toHaveBeenCalled();
+        expect(lastEmit(alice, 'invalidRequest')).toEqual({
+          event: 'makeMove',
+        });
+      },
+    );
+
     it('sends the authoritative state back to a rejected client', async () => {
       await move(bob, { from: 'e7', to: 'e5' });
 
-      expect(bob.emit).toHaveBeenCalledWith(
-        'gameEvent',
-        expect.objectContaining({ gameId: 'g1', fen: START_FEN }),
+      expect(lastEmit(bob, 'gameEvent')).toEqual(
+        expect.objectContaining({ gameId: GAME, fen: START_FEN }),
       );
     });
 
@@ -245,7 +317,7 @@ describe('Gateway', () => {
       await move(alice, { from: 'e2', to: 'e4' });
       await move(bob, { from: 'e7', to: 'e5' });
 
-      expect(games.g1.history.map((m: any) => m.san)).toEqual(['e4', 'e5']);
+      expect(games[GAME].history.map((m: any) => m.san)).toEqual(['e4', 'e5']);
     });
   });
 });

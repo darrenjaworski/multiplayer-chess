@@ -1,10 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { GameSummary, toSummary } from './game-state';
+import type { PreferredColor } from './validation';
 
 export type { GameSummary } from './game-state';
+export type { PreferredColor } from './validation';
 
 export type Color = 'w' | 'b';
-export type PreferredColor = 'white' | 'black';
+
+/** A game's seats as stored: names plus a hash of each seat's token. */
+export interface SeatedGame extends GameSummary {
+  whiteSeatToken?: string;
+  blackSeatToken?: string;
+}
 
 /** The seat a connected socket occupies. `color: null` means spectator. */
 export interface SeatAssignment {
@@ -12,12 +20,30 @@ export interface SeatAssignment {
   color: Color | null;
 }
 
-const seatField = (color: Color) =>
+/** Result of taking a seat. `seatToken` is only present for a newly taken seat. */
+export interface TakenSeat {
+  color: Color | null;
+  seatToken?: string;
+}
+
+const nameField = (color: Color) =>
   color === 'w' ? 'whitePlayer' : 'blackPlayer';
+const tokenField = (color: Color) =>
+  color === 'w' ? 'whiteSeatToken' : 'blackSeatToken';
+
+const hashToken = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+
+const sameHash = (a: string, b: string) =>
+  a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /**
- * Tracks which connected socket holds which seat. Kept in memory: seats are
- * re-established on reconnect by matching the player name stored on the game.
+ * Seats players and tracks which connected socket holds which seat.
+ *
+ * Taking an empty seat issues a random token; the game stores only its hash.
+ * Presenting the token later (after a reload, reconnect or server restart)
+ * returns the seat. A name alone never does, so nobody can take over a
+ * disconnected player's seat by typing their name.
  */
 @Injectable()
 export class SeatsService {
@@ -26,20 +52,22 @@ export class SeatsService {
   private games = new Map<string, GameSummary>();
 
   /**
-   * Seats a socket in `game`, writing the player's name onto it when they take
-   * an empty seat. A name that already holds a seat gets it back, unless a
-   * connected socket is sitting in it. Returns null for spectators.
+   * Seats a socket in `game`, writing the name and token hash onto the game
+   * when an empty seat is taken. Returns `{ color: null }` for spectators.
    */
   take(
     socketId: string,
-    game: GameSummary,
+    game: SeatedGame,
     playerName: string,
     preferredColor?: PreferredColor,
-  ): Color | null {
-    const color = this.pickSeat(socketId, game, playerName, preferredColor);
-    this.seats.set(socketId, { gameId: game.gameId, color });
+    seatToken?: string,
+  ): TakenSeat {
+    const taken =
+      this.reclaim(game, seatToken) ??
+      this.claimOpenSeat(game, playerName, preferredColor);
+    this.seats.set(socketId, { gameId: game.gameId, color: taken.color });
     this.games.set(game.gameId, toSummary(game));
-    return color;
+    return taken;
   }
 
   seatOf(socketId: string): SeatAssignment | undefined {
@@ -72,36 +100,34 @@ export class SeatsService {
     });
   }
 
-  private pickSeat(
-    socketId: string,
-    game: GameSummary,
-    playerName: string,
-    preferredColor?: PreferredColor,
-  ): Color | null {
-    const reclaimable = (['w', 'b'] as Color[]).find(
-      (color) =>
-        game[seatField(color)] === playerName &&
-        !this.isOccupied(game.gameId, color, socketId),
-    );
-    if (reclaimable) return reclaimable;
-
-    const order: Color[] = preferredColor === 'black' ? ['b', 'w'] : ['w', 'b'];
-    const open = order.find((color) => !game[seatField(color)]);
-    if (!open) return null;
-
-    game[seatField(open)] = playerName;
-    return open;
+  private reclaim(game: SeatedGame, seatToken?: string): TakenSeat | null {
+    if (!seatToken) return null;
+    const hash = hashToken(seatToken);
+    const color = (['w', 'b'] as Color[]).find((c) => {
+      const stored = game[tokenField(c)];
+      return stored !== undefined && sameHash(stored, hash);
+    });
+    return color ? { color } : null;
   }
 
-  private isOccupied(gameId: string, color: Color, exceptSocketId?: string) {
-    for (const [socketId, seat] of this.seats) {
-      if (
-        socketId !== exceptSocketId &&
-        seat.gameId === gameId &&
-        seat.color === color
-      ) {
-        return true;
-      }
+  private claimOpenSeat(
+    game: SeatedGame,
+    playerName: string,
+    preferredColor?: PreferredColor,
+  ): TakenSeat {
+    const order: Color[] = preferredColor === 'black' ? ['b', 'w'] : ['w', 'b'];
+    const color = order.find((c) => !game[nameField(c)]);
+    if (!color) return { color: null };
+
+    const seatToken = randomBytes(32).toString('base64url');
+    game[nameField(color)] = playerName;
+    game[tokenField(color)] = hashToken(seatToken);
+    return { color, seatToken };
+  }
+
+  private isOccupied(gameId: string, color: Color) {
+    for (const seat of this.seats.values()) {
+      if (seat.gameId === gameId && seat.color === color) return true;
     }
     return false;
   }

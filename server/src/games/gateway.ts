@@ -14,7 +14,13 @@ import { Model } from 'mongoose';
 import { Server, Socket } from 'socket.io';
 import { Game, GameDocument } from '../schemas/game.schema';
 import { toState } from './game-state';
-import { PreferredColor, SeatsService } from './seats.service';
+import { SeatsService } from './seats.service';
+import {
+  MakeMoveRequest,
+  parseJoinGame,
+  parseLeaveGame,
+  parseMakeMove,
+} from './validation';
 
 /**
  * Real-time half of the games API. Reads and creation live in
@@ -26,6 +32,8 @@ export enum ServerEvents {
   PLAYER_ASSIGNED = 'playerAssigned',
   INVALID_MOVE = 'invalidMove',
   GAME_NOT_FOUND = 'gameNotFound',
+  /** A payload failed validation; carries only the event name. */
+  INVALID_REQUEST = 'invalidRequest',
   /** Payload-free hint for clients to refetch GET /games?status=open. */
   OPEN_GAMES_CHANGED = 'openGamesChanged',
 }
@@ -34,17 +42,6 @@ export enum ClientEvents {
   JOIN_GAME = 'joinGame',
   LEAVE_GAME = 'leaveGame',
   MAKE_MOVE = 'makeMove',
-}
-
-interface JoinGameBody {
-  gameId: string;
-  playerName: string;
-  preferredColor?: PreferredColor;
-}
-
-interface MakeMoveBody {
-  gameId: string;
-  move: { from: string; to: string; promotion?: string } | string;
 }
 
 @WebSocketGateway({ cors: true })
@@ -75,10 +72,12 @@ export class Gateway
 
   @SubscribeMessage(ClientEvents.JOIN_GAME)
   async onJoinGame(
-    @MessageBody() body: JoinGameBody,
+    @MessageBody() body: unknown,
     @ConnectedSocket() client: Socket,
   ) {
-    const { gameId, playerName, preferredColor } = body;
+    const request = parseJoinGame(body);
+    if (!request) return this.rejectRequest(client, ClientEvents.JOIN_GAME);
+    const { gameId, playerName, preferredColor, seatToken } = request;
 
     const game = await this.gameModel.findOne({ gameId });
     if (!game) {
@@ -86,44 +85,53 @@ export class Gateway
       return;
     }
 
-    const color = this.seats.take(client.id, game, playerName, preferredColor);
+    const seat = this.seats.take(
+      client.id,
+      game,
+      playerName,
+      preferredColor,
+      seatToken,
+    );
+    const { color } = seat;
     client.join(gameId);
     await game.save();
 
-    client.emit(ServerEvents.PLAYER_ASSIGNED, { gameId, color });
+    // The token is only sent once, to the player who took the seat.
+    client.emit(ServerEvents.PLAYER_ASSIGNED, { gameId, ...seat });
     this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));
     if (color) this.server.emit(ServerEvents.OPEN_GAMES_CHANGED);
   }
 
   @SubscribeMessage(ClientEvents.LEAVE_GAME)
-  onLeaveGame(
-    @MessageBody() body: { gameId: string },
-    @ConnectedSocket() client: Socket,
-  ) {
-    client.leave(body.gameId);
+  onLeaveGame(@MessageBody() body: unknown, @ConnectedSocket() client: Socket) {
+    const request = parseLeaveGame(body);
+    if (!request) return this.rejectRequest(client, ClientEvents.LEAVE_GAME);
+    client.leave(request.gameId);
     this.releaseSeat(client.id);
   }
 
   @SubscribeMessage(ClientEvents.MAKE_MOVE)
   async onMakeMove(
-    @MessageBody() body: MakeMoveBody,
+    @MessageBody() body: unknown,
     @ConnectedSocket() client: Socket,
   ) {
-    const { gameId, move } = body;
+    const request = parseMakeMove(body);
+    if (!request) return this.rejectRequest(client, ClientEvents.MAKE_MOVE);
+    const { gameId, move } = request;
     const seat = this.seats.seatOf(client.id);
 
     if (!seat || seat.gameId !== gameId || !seat.color) {
-      return this.rejectMove(client, body, 'not a player in this game');
+      return this.rejectMove(client, request, 'not a player in this game');
     }
 
     const game = await this.gameModel.findOne({ gameId });
     if (!game) {
-      return this.rejectMove(client, body, 'game not found');
+      return this.rejectMove(client, request, 'game not found');
     }
 
     const chess = new Chess(game.fen);
     if (chess.turn() !== seat.color) {
-      return this.rejectMove(client, body, 'not your turn', game);
+      return this.rejectMove(client, request, 'not your turn', game);
     }
 
     let result: Move | null = null;
@@ -133,7 +141,7 @@ export class Gateway
       // chess.js throws on illegal moves
     }
     if (!result) {
-      return this.rejectMove(client, body, 'illegal move', game);
+      return this.rejectMove(client, request, 'illegal move', game);
     }
 
     game.fen = chess.fen();
@@ -148,9 +156,13 @@ export class Gateway
     if (seat?.color) this.server.emit(ServerEvents.OPEN_GAMES_CHANGED);
   }
 
+  private rejectRequest(client: Socket, event: ClientEvents) {
+    client.emit(ServerEvents.INVALID_REQUEST, { event });
+  }
+
   private rejectMove(
     client: Socket,
-    body: MakeMoveBody,
+    body: MakeMoveRequest,
     reason: string,
     game?: Game,
   ) {
