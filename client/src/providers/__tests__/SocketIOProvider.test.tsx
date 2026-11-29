@@ -77,19 +77,6 @@ describe("SocketIOProvider", () => {
     unmount();
   });
 
-  it("tracks the connection status", () => {
-    const { store, unmount } = setup(true);
-    act(() => {
-      socket.emit("connect");
-    });
-    expect(store.getState().gameSockets.isConnected).toBe(true);
-    act(() => {
-      socket.emit("disconnect");
-    });
-    expect(store.getState().gameSockets.isConnected).toBe(false);
-    unmount();
-  });
-
   it("removes its listeners on unmount", () => {
     const { unmount } = setup(true);
     unmount();

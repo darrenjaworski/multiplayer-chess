@@ -86,9 +86,3 @@ export const PlayerCountdown = (props: PlayerCountdownProps) => {
     </CenteredClock>
   );
 };
-
-PlayerCountdown.defaultProps = {
-  startTime: 300,
-  turn: false,
-  color: "w",
-};

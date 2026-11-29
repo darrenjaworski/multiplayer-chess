@@ -1,9 +1,7 @@
 import { Chess } from "chess.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRealStore } from "../../../test-config/realStore";
+import { createRealStore, playSans } from "../../../test-config/realStore";
 import {
-  loadFromHistory,
-  loadFromPGN,
   syncRemoteGame,
   undoMove,
 } from "../game";
@@ -43,10 +41,9 @@ describe("game state stays serializable", () => {
     expectNoSerializabilityErrors();
   });
 
-  it("after loading history or PGN", () => {
+  it("after a sequence of moves with a capture", () => {
     const store = createRealStore();
-    store.dispatch(loadFromHistory(history()));
-    store.dispatch(loadFromPGN("1. e4 e5"));
+    playSans(store, "e4", "d5", "exd5");
     expectNoSerializabilityErrors();
   });
 

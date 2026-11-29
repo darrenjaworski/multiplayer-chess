@@ -57,9 +57,3 @@ export const PromotionModal = (props: PromotionModalProps) => {
     </Modal>
   );
 };
-
-PromotionModal.defaultProps = {
-  handleClose: undefined,
-  isOpen: false,
-  promotePiece: undefined,
-};

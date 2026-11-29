@@ -85,6 +85,8 @@ export const GamePlayer = (props: GamePlayerProps) => {
   const mode = useAppSelector(getGameMode);
 
   const isPlayersTurn = gameTurn === piecesColor;
+  // Seconds per player in timed modes; undefined when untimed.
+  const timeLimit = GAME_MODES[mode].time;
   const shouldDisable = isPlayersTurn || !gameHasStarted;
 
   const handleUndoClick = () => dispatch(undoMove());
@@ -139,11 +141,11 @@ export const GamePlayer = (props: GamePlayerProps) => {
           undo last move
         </UndoButton>
       )}
-      {mode !== GameModes.untimed && (
+      {timeLimit !== undefined && (
         <PlayerCountdown
           color={piecesColor}
           turn={isPlayersTurn && gameHasStarted}
-          startTime={GAME_MODES[mode].time}
+          startTime={timeLimit}
         />
       )}
     </PlayerContainer>

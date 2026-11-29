@@ -186,33 +186,6 @@ export const GameSlice = createSlice({
     addCaptured: (state, action: PayloadAction<Piece>) => {
       state.captured = [...state.captured, action.payload];
     },
-    removeCaptured: (state, action: PayloadAction<Piece>) => {
-      const searchPiece = action.payload;
-      const firstMatchIndex = [...state.captured].findIndex(
-        (piece) =>
-          piece.color === searchPiece.color && piece.type === searchPiece.type,
-      );
-      state.captured = [
-        ...state.captured.slice(0, firstMatchIndex),
-        ...state.captured.slice(firstMatchIndex + 1),
-      ];
-    },
-    loadFromPGN: (state, action: PayloadAction<string>) => {
-      const game = new Chess();
-      game.loadPgn(action.payload);
-
-      state.fen = game.fen();
-      state.turn = game.turn();
-      state.history = plainHistory(game);
-    },
-    loadFromHistory: (state, action: PayloadAction<Move[]>) => {
-      const game = replay(action.payload);
-
-      state.fen = game.fen();
-      state.turn = game.turn();
-      state.history = plainHistory(game);
-      state.captured = capturedFromHistory(state.history);
-    },
     syncRemoteGame: (state, action: PayloadAction<SyncRemoteGamePayload>) => {
       const { history, whitePlayer, blackPlayer, localColor, result } =
         action.payload;
@@ -239,9 +212,6 @@ export const GameSlice = createSlice({
         remotePlayer("b", undefined, null),
       ],
     }),
-    updateGameType: (state, action: PayloadAction<GameTypes>) => {
-      state.type = action.payload;
-    },
     undoMove: (state, _action: PayloadAction<void>) => {
       const game = new Chess();
       [...state.history].forEach((move) => {
@@ -308,9 +278,6 @@ export const GameSlice = createSlice({
     updatePlayerForfeit: (state, action: PayloadAction<Color>) => {
       state.playerForfeit = action.payload;
     },
-    updateId: (state, action: PayloadAction<string>) => {
-      state.id = action.payload;
-    },
     resetGame: (state, _action: PayloadAction<void>) => {
       const players = state.players;
       return { ...initialState, players: players };
@@ -321,12 +288,8 @@ export const GameSlice = createSlice({
 export const {
   updateGame,
   addCaptured,
-  removeCaptured,
-  loadFromPGN,
-  loadFromHistory,
   syncRemoteGame,
   startOnlineGame,
-  updateGameType,
   undoMove,
   updatePlayerClock,
   updatePlayers,
@@ -334,7 +297,6 @@ export const {
   updatePlayerTimeout,
   updatePlayerForfeit,
   resetGame,
-  updateId,
 } = GameSlice.actions;
 
 export const getGameStarted = (state: RootState) =>
@@ -406,22 +368,6 @@ export const getGameOutcome = createSelector(
   },
 );
 
-// Memoized selector for end game result
-export const getEndGameResult = createSelector(
-  (state: RootState) => state.game.fen,
-  (state: RootState) => state.game.playerForfeit,
-  (state: RootState) => state.game.playerTimeout,
-  (fen, playerForfeit, playerTimeout) => {
-    const game = new Chess(fen);
-    return {
-      isDraw: game.isDraw(),
-      isStalemate: game.isStalemate(),
-      isCheckMate: game.isCheckmate(),
-      isForfeit: playerForfeit !== null,
-      isPlayerTimeout: playerTimeout,
-    };
-  },
-);
 
 export const getPlayers = (state: RootState) => {
   return state.game.players;

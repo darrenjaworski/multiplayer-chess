@@ -1,16 +1,14 @@
 import { Chess, Move } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { createRealStore } from "../../../test-config/realStore";
+import { createRealStore, playSans } from "../../../test-config/realStore";
 import {
   GameTypes,
   PlayerType,
   getGameOutcome,
   getIsEndgame,
-  loadFromHistory,
   startOnlineGame,
   syncRemoteGame,
   updateGame,
-  updateGameType,
   updatePlayerForfeit,
   updatePlayerTimeout,
 } from "../game";
@@ -47,7 +45,7 @@ describe("game slice", () => {
 
     it("is true after checkmate", () => {
       const store = createRealStore();
-      store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+      playSans(store, "f3", "e5", "g4", "Qh4#");
       expect(getIsEndgame(store.getState())).toBe(true);
     });
   });
@@ -60,7 +58,7 @@ describe("game slice", () => {
 
     it("names the mating side as the winner of a checkmate", () => {
       const store = createRealStore();
-      store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+      playSans(store, "f3", "e5", "g4", "Qh4#");
       expect(getGameOutcome(store.getState())).toEqual({
         winner: "b",
         reason: "checkmate",
@@ -118,12 +116,6 @@ describe("game slice", () => {
     });
   });
 
-  it("sets the game type", () => {
-    const store = createRealStore();
-    store.dispatch(updateGameType(GameTypes.humanVsHumanRemote));
-    expect(store.getState().game.type).toBe(GameTypes.humanVsHumanRemote);
-  });
-
   describe("startOnlineGame", () => {
     it("resets to a fresh remote game with the given id", () => {
       const store = createRealStore();
@@ -144,17 +136,6 @@ describe("game slice", () => {
 
       const types = store.getState().game.players.map((p) => p.type);
       expect(types).toEqual([PlayerType.humanRemote, PlayerType.humanRemote]);
-    });
-  });
-
-  describe("loadFromHistory", () => {
-    it("derives captured pieces from the history", () => {
-      const store = createRealStore();
-      store.dispatch(loadFromHistory(historyOf("e4", "d5", "exd5")));
-
-      expect(store.getState().game.captured).toEqual([
-        { color: "b", type: "p" },
-      ]);
     });
   });
 

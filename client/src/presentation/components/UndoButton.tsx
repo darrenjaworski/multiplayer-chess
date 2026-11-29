@@ -63,10 +63,3 @@ export const UndoButton = (props: UndoButtonProps) => {
     </Button>
   );
 };
-
-UndoButton.defaultProps = {
-  disabled: true,
-  color: "w",
-  children: "undo last move",
-  turn: "w",
-};

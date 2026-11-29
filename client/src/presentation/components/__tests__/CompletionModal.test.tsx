@@ -1,23 +1,15 @@
 import { screen } from "@testing-library/react";
-import { Chess } from "chess.js";
 import { describe, expect, it, vi } from "vitest";
 import {
-  loadFromHistory,
   syncRemoteGame,
   startOnlineGame,
   updatePlayerForfeit,
 } from "../../../state-management/slices/game";
-import { createRealStore } from "../../../test-config/realStore";
+import { createRealStore, playSans } from "../../../test-config/realStore";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
 import { CompletionModal } from "../CompletionModal";
 
 vi.mock("../../../providers/socket", () => ({ socket: { emit: vi.fn() } }));
-
-const historyOf = (...sans: string[]) => {
-  const chess = new Chess();
-  sans.forEach((san) => chess.move(san));
-  return chess.history({ verbose: true });
-};
 
 const renderModal = (store = createRealStore()) => {
   renderComponentWithStore(
@@ -31,7 +23,7 @@ const renderModal = (store = createRealStore()) => {
 describe("CompletionModal", () => {
   it("names the winner of a checkmate", () => {
     const store = createRealStore();
-    store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+    playSans(store, "f3", "e5", "g4", "Qh4#");
     renderModal(store);
 
     expect(screen.getByTestId("endgame-text")).toHaveTextContent(

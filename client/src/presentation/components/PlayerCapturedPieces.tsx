@@ -54,7 +54,3 @@ export const PlayerCapturedPieces = (props: PlayerCapturedPiecesProps) => {
     </div>
   );
 };
-
-PlayerCapturedPieces.defaultProps = {
-  piecesColor: "w",
-};

@@ -52,13 +52,11 @@ export interface ServerGameState {
 }
 
 interface GameSocketState {
-  isConnected: boolean;
   /** Seat assigned by the server: a color, null for spectators, undefined before joining. */
   localColor: Color | null | undefined;
 }
 
 export const initialState: GameSocketState = {
-  isConnected: false,
   localColor: undefined,
 };
 
@@ -66,12 +64,6 @@ export const GameSocketSlice = createSlice({
   name: "gameSocket",
   initialState,
   reducers: {
-    connected: (state) => {
-      state.isConnected = true;
-    },
-    disconnected: (state) => {
-      state.isConnected = false;
-    },
     assignedColor: (state, action: PayloadAction<Color | null>) => {
       state.localColor = action.payload;
     },
@@ -83,7 +75,7 @@ export const GameSocketSlice = createSlice({
   },
 });
 
-export const { connected, disconnected, assignedColor } =
+export const { assignedColor } =
   GameSocketSlice.actions;
 
 export const getLocalColor = (state: RootState) => state.gameSockets.localColor;

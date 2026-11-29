@@ -4,8 +4,6 @@ import { useAppDispatch, useAppSelector } from "../state-management/hooks";
 import { getIsOnlineGame } from "../state-management/slices/game";
 import {
   assignedColor,
-  connected,
-  disconnected,
   receiveGameState,
   ServerGameState,
   SocketEvents,
@@ -38,8 +36,6 @@ export function SocketIOProvider({
   useEffect(() => {
     if (!isOnline) return;
 
-    const onConnect = () => dispatch(connected());
-    const onDisconnect = () => dispatch(disconnected());
     const onPlayerAssigned = ({ gameId, color, seatToken }: PlayerAssigned) => {
       // Sent once when this browser takes a seat; it reclaims the seat later.
       if (seatToken) setSeatToken(gameId, seatToken);
@@ -51,16 +47,11 @@ export function SocketIOProvider({
     const onInvalidMove = ({ reason }: InvalidMove) =>
       console.warn(`move rejected by server: ${reason}`);
 
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
     socket.on(SocketEvents.playerAssigned, onPlayerAssigned);
     socket.on(SocketEvents.gameEvent, onGameEvent);
     socket.on(SocketEvents.invalidMove, onInvalidMove);
-    if (socket.connected) dispatch(connected());
 
     return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
       socket.off(SocketEvents.playerAssigned, onPlayerAssigned);
       socket.off(SocketEvents.gameEvent, onGameEvent);
       socket.off(SocketEvents.invalidMove, onInvalidMove);
@@ -68,8 +59,4 @@ export function SocketIOProvider({
   }, [isOnline, dispatch]);
 
   return <>{children}</>;
-}
-
-export function useSocket() {
-  return socket;
 }
