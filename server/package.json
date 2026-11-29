@@ -30,7 +30,7 @@
     "@nestjs/platform-socket.io": "^11.2.12",
     "@nestjs/websockets": "^11.2.12",
     "chess.js": "^1.4.0",
-    "mongoose": "^7.0.2",
+    "mongoose": "^9.13.1",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.2.0",
     "socket.io": "^4.8.4"
