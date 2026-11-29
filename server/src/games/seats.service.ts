@@ -66,8 +66,8 @@ export class SeatsService {
         game.whitePlayer && !game.blackPlayer
           ? 'w'
           : !game.whitePlayer && game.blackPlayer
-          ? 'b'
-          : null;
+            ? 'b'
+            : null;
       return seated !== null && this.isOccupied(game.gameId, seated);
     });
   }
