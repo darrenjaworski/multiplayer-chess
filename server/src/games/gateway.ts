@@ -3,14 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import {
   ConnectedSocket,
   MessageBody,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import {
-  OnGatewayConnection,
-  OnGatewayDisconnect,
-} from '@nestjs/websockets/interfaces';
 import { Chess, Move } from 'chess.js';
 import { Model } from 'mongoose';
 import { Server, Socket } from 'socket.io';

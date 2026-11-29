@@ -37,7 +37,7 @@ Server (`cd server`):
 ```bash
 npm run start:dev                    # nest watch mode, listens on :8000
 npm test                             # jest, picks up src/**/*.spec.ts
-npx jest src/games/gateway.spec.ts   # one file
+npm test -- src/games/gateway.spec.ts  # one file (npm test adds --experimental-vm-modules, which Jest needs to load NestJS 12)
 npm run test:e2e                     # jest with test/jest-e2e.json
 npm run lint                         # eslint --fix
 npm run format                       # prettier
