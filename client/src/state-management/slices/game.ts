@@ -1,7 +1,6 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { Color, Move, Piece } from "chess.js";
 import { Chess, DEFAULT_POSITION as startingFEN } from "chess.js";
-import { v4 as uuid } from "uuid";
 import { RootState } from "./../store";
 import { createSelector as createSelectorMemo } from "./selectors";
 
@@ -61,7 +60,8 @@ export interface GameState {
 }
 
 export const initialState: GameState = {
-  id: uuid(),
+  // The server assigns ids (POST /games); local games never need one.
+  id: "",
   fen: startingFEN,
   turn: "w",
   captured: [],

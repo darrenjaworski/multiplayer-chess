@@ -18,6 +18,11 @@ const historyOf = (...sans: string[]): Move[] => {
 };
 
 describe("game slice", () => {
+  it("has no game id until an online game starts", () => {
+    const store = createRealStore();
+    expect(store.getState().game.id).toBe("");
+  });
+
   it("sets the game type", () => {
     const store = createRealStore();
     store.dispatch(updateGameType(GameTypes.humanVsHumanRemote));

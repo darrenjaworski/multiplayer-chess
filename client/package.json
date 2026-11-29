@@ -15,8 +15,7 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.6.3",
     "socket.io-client": "^4.8.1",
-    "use-sound": "^5.0.0",
-    "uuid": "^11.1.0"
+    "use-sound": "^5.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -32,12 +31,11 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
     "@types/chess.js": "^0.13.7",
-    "@types/node": "^24.0.6",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@types/react-modal": "^3.16.3",
     "@types/redux-mock-store": "^1.5.0",
-    "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.6.0",
     "@vitest/ui": "^5.1.2",
     "jsdom": "^26.1.0",
