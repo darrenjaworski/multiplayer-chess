@@ -31,6 +31,11 @@ jobs:
       - run: npm run tsc
       - run: npm run test:report
       - run: npm run build
+        env:
+          VITE_BASE_PATH: /multiplayer-chess/
+      # GitHub Pages has no SPA fallback; serving the app as the 404 page
+      # lets deep links like /multiplayer-chess/games reach the router.
+      - run: cp dist/index.html dist/404.html
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4

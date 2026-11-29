@@ -3,6 +3,8 @@ import path from "path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // Sub-path the app is served from, e.g. /multiplayer-chess/ on GitHub Pages.
+  base: process.env.VITE_BASE_PATH ?? "/",
   plugins: [react()],
   resolve: {
     alias: {

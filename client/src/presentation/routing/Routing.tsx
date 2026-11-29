@@ -14,9 +14,7 @@ export const routes: RouteObject[] = [
   { path: "*", element: <NotFound /> },
 ];
 
+// BASE_URL is Vite's `base`, so routing follows wherever the app is served.
 export const router = createBrowserRouter(routes, {
-  basename:
-    (import.meta as any).env.VITE_ENVIRONMENT === "GH"
-      ? "/multiplayer-chess"
-      : "/",
+  basename: import.meta.env.BASE_URL,
 });
