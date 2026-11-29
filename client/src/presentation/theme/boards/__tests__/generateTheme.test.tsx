@@ -40,7 +40,7 @@ describe("generate theme", () => {
 
     const WhiteKing = actualTheme.customPieces.wK;
 
-    render(<WhiteKing isDragging={false} squareWidth={0} />);
+    render(<WhiteKing />);
 
     expect(screen.getByTestId("light-king")).toBeInTheDocument();
   });
@@ -81,7 +81,7 @@ describe("generate theme", () => {
 
     const WhiteKing = actualTheme.customPieces.wK;
 
-    render(<WhiteKing isDragging={false} squareWidth={0} />);
+    render(<WhiteKing />);
 
     expect(screen.getByTestId("light-king")).toBeInTheDocument();
   });

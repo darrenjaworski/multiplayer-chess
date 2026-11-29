@@ -1,13 +1,10 @@
+import type { PieceRenderObject } from "react-chessboard";
+
 export interface BoardTheme {
   customDarkSquareStyle: Record<string, string>;
   customLightSquareStyle: Record<string, string>;
-  customPieces: {
-    [key: string]: (args: {
-      isDragging: boolean;
-      squareWidth: number;
-      square?: string;
-    }) => React.ReactElement;
-  };
+  /** Piece renderers in react-chessboard's `pieces` option format. */
+  customPieces: PieceRenderObject;
   colors: BoardColors;
 }
 

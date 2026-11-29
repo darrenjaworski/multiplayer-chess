@@ -1,6 +1,11 @@
+import styled from "@emotion/styled";
 import { Chess, Move, PieceSymbol, Square } from "chess.js";
 import { useEffect, useState } from "react";
-import { Chessboard as ReactChessboard } from "react-chessboard";
+import {
+  PieceDropHandlerArgs,
+  Chessboard as ReactChessboard,
+  SquareHandlerArgs,
+} from "react-chessboard";
 import useSound from "use-sound";
 import { useAppDispatch, useAppSelector } from "../../state-management/hooks";
 import {
@@ -18,10 +23,16 @@ import { useBoardTheme } from "../theme/theme";
 import { CompletionModal } from "./CompletionModal";
 import { PromotionModal } from "./PromotionModal";
 
-export interface ChessboardPropsLocal {
-  id?: number;
-  [key: string]: any;
+export interface ChessboardProps {
+  id?: string;
+  boardOrientation?: "white" | "black";
 }
+
+// react-chessboard 5 fills its container, so the container sets the size.
+const BoardFrame = styled.div`
+  width: min(90vw, 560px);
+  margin: 0 auto;
+`;
 
 interface MoveTo extends Move {
   to: Square;
@@ -37,7 +48,10 @@ const initialPromotionFromTo: PromotionFromTo = {
   to: null,
 };
 
-export const Chessboard = (props: ChessboardPropsLocal) => {
+export const Chessboard = ({
+  id = "chessboard",
+  boardOrientation = "white",
+}: ChessboardProps) => {
   const gameFEN = useAppSelector(getFEN);
   const isEndgame = useAppSelector(getIsEndgame);
   const shouldPlaySounds = useAppSelector(getShouldPlaySounds);
@@ -71,8 +85,9 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
     setValidMoveStyles({});
   };
 
-  const handleMouseOver = (square: Square) => {
+  const handleMouseOver = ({ square: hovered }: SquareHandlerArgs) => {
     if (disableMoves) return;
+    const square = hovered as Square;
     const localGame = new Chess(gameFEN);
     const moves = localGame.moves({ square, verbose: true }) as MoveTo[];
     if (moves.length === 0) return;
@@ -105,14 +120,16 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
     setValidMoveStyles(hintStyles);
   };
 
-  const handleMouseOut = (_square: Square) => clearValidMovesStyles();
+  const handleMouseOut = () => clearValidMovesStyles();
 
-  const handlePieceDrop = (
-    sourceSquare: Square,
-    targetSquare: Square,
-    _piece: string,
-  ): boolean => {
-    if (disableMoves) return false;
+  const handlePieceDrop = ({
+    sourceSquare: from,
+    targetSquare: to,
+  }: PieceDropHandlerArgs): boolean => {
+    // targetSquare is null when the piece is dropped off the board
+    if (disableMoves || !to) return false;
+    const sourceSquare = from as Square;
+    const targetSquare = to as Square;
     const localGame = new Chess(gameFEN);
     const moves = localGame.moves({
       square: sourceSquare,
@@ -175,23 +192,23 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
         isOpen={isPromotionModalOpen}
         promotePiece={handlePromotionSelection}
       />
-      <ReactChessboard
-        onMouseOverSquare={handleMouseOver}
-        onMouseOutSquare={handleMouseOut}
-        onPieceDrop={handlePieceDrop}
-        position={gameFEN}
-        customSquareStyles={{ ...validMoveStyles }}
-        arePremovesAllowed={false}
-        customDarkSquareStyle={boardTheme.customDarkSquareStyle}
-        customLightSquareStyle={boardTheme.customLightSquareStyle}
-        customPieces={boardTheme.customPieces}
-        boardWidth={Math.min(window.innerWidth * 0.9, 560)}
-        {...props}
-      />
+      <BoardFrame>
+        <ReactChessboard
+          options={{
+            id,
+            position: gameFEN,
+            boardOrientation,
+            allowDragging: !disableMoves,
+            onPieceDrop: handlePieceDrop,
+            onMouseOverSquare: handleMouseOver,
+            onMouseOutSquare: handleMouseOut,
+            squareStyles: validMoveStyles,
+            darkSquareStyle: boardTheme.customDarkSquareStyle,
+            lightSquareStyle: boardTheme.customLightSquareStyle,
+            pieces: boardTheme.customPieces,
+          }}
+        />
+      </BoardFrame>
     </>
   );
-};
-
-Chessboard.defaultProps = {
-  id: Math.round(Date.now() * Math.random()),
 };
