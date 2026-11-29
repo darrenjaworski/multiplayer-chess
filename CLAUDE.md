@@ -9,7 +9,7 @@ Two independent npm projects, each with its own `package.json` and lockfile, plu
 - `client/`: React 19 + Vite + Redux Toolkit + Emotion, tested with Vitest + Testing Library (jsdom). Uses `chess.js` for rules and `react-chessboard` for rendering.
 - `server/`: NestJS 9 + Socket.IO gateway + Mongoose (MongoDB Atlas), tested with Jest + ts-jest.
 
-Node version is pinned in `.nvmrc` (`lts/jod`).
+Node version is pinned in `.nvmrc` (`lts/krypton`, Node 24). NestJS 12 is ESM-only, and Jest can only load it on Node 24.9 or later.
 
 ## Commands
 
