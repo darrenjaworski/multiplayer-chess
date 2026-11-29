@@ -1,7 +1,5 @@
 import { screen, within } from "@testing-library/react";
-// @ts-ignore
-import MockedSocket from "socket.io-mock";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   Player,
   PlayerType,
@@ -10,13 +8,6 @@ import {
 import { createStoreWithPlayers } from "../../../test-config/fakeStores";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
 import { GameBoard } from "../GameBoard";
-
-vi.mock("socket.io-client");
-vi.mock("../../../providers/socket", () => {
-  return {
-    socket: new MockedSocket(),
-  };
-});
 
 describe("game board", () => {
   it("shows player names on screen", () => {
