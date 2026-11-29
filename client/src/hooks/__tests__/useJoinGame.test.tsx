@@ -49,6 +49,21 @@ describe("useJoinGame", () => {
     });
   });
 
+  it("reports when the server does not know the game", () => {
+    const { result } = renderJoin(true);
+    expect(result.current.notFound).toBe(false);
+
+    act(() => {
+      socket.receive("gameNotFound", { gameId: "other" });
+    });
+    expect(result.current.notFound).toBe(false);
+
+    act(() => {
+      socket.receive("gameNotFound", { gameId: "abc" });
+    });
+    expect(result.current.notFound).toBe(true);
+  });
+
   it("rejoins after the socket reconnects", () => {
     renderJoin(true);
     socket.outbound.mockClear();

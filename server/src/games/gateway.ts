@@ -15,14 +15,21 @@ import { Chess, Move } from 'chess.js';
 import { Model } from 'mongoose';
 import { Server, Socket } from 'socket.io';
 import { Game, GameDocument } from '../schemas/game.schema';
+import { toState } from './game-state';
+import { PreferredColor, SeatsService } from './seats.service';
 
-export const START_FEN =
-  'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
+/**
+ * Real-time half of the games API. Reads and creation live in
+ * GamesController (REST); joining a seat and moving happen here because seat
+ * ownership is tied to the socket connection.
+ */
 export enum ServerEvents {
   GAME_EVENT = 'gameEvent',
   PLAYER_ASSIGNED = 'playerAssigned',
   INVALID_MOVE = 'invalidMove',
+  GAME_NOT_FOUND = 'gameNotFound',
+  /** Payload-free hint for clients to refetch GET /games?status=open. */
+  OPEN_GAMES_CHANGED = 'openGamesChanged',
 }
 
 export enum ClientEvents {
@@ -31,12 +38,10 @@ export enum ClientEvents {
   MAKE_MOVE = 'makeMove',
 }
 
-type Color = 'w' | 'b';
-
 interface JoinGameBody {
   gameId: string;
   playerName: string;
-  preferredColor?: 'white' | 'black';
+  preferredColor?: PreferredColor;
 }
 
 interface MakeMoveBody {
@@ -44,46 +49,18 @@ interface MakeMoveBody {
   move: { from: string; to: string; promotion?: string } | string;
 }
 
-/** The seat a connected socket occupies. `color: null` means spectator. */
-interface SeatAssignment {
-  gameId: string;
-  color: Color | null;
-}
-
-export interface GameStatePayload {
-  gameId: string;
-  fen: string;
-  history: Move[];
-  whitePlayer?: string;
-  blackPlayer?: string;
-}
-
-const seatField = (color: Color) =>
-  color === 'w' ? 'whitePlayer' : 'blackPlayer';
-
-const toPayload = (game: Game): GameStatePayload => ({
-  gameId: game.gameId,
-  fen: game.fen,
-  history: game.history,
-  whitePlayer: game.whitePlayer,
-  blackPlayer: game.blackPlayer,
-});
-
 @WebSocketGateway({ cors: true })
 export class Gateway
   implements OnModuleInit, OnGatewayConnection, OnGatewayDisconnect
 {
-  constructor(@InjectModel(Game.name) private gameModel: Model<GameDocument>) {}
+  constructor(
+    @InjectModel(Game.name) private gameModel: Model<GameDocument>,
+    private seats: SeatsService,
+  ) {}
 
   @WebSocketServer()
   server: Server;
   logger: Logger = new Logger('wsGateway');
-
-  /**
-   * Which seat each connected socket holds. In memory only: seats are
-   * re-established on reconnect by matching the player name stored on the game.
-   */
-  private seats = new Map<string, SeatAssignment>();
 
   onModuleInit() {
     this.logger.log('Gateway initialized');
@@ -95,7 +72,7 @@ export class Gateway
 
   handleDisconnect(client: Socket) {
     this.logger.log(`disconnected ${client.id}`);
-    this.seats.delete(client.id);
+    this.releaseSeat(client.id);
   }
 
   @SubscribeMessage(ClientEvents.JOIN_GAME)
@@ -104,21 +81,20 @@ export class Gateway
     @ConnectedSocket() client: Socket,
   ) {
     const { gameId, playerName, preferredColor } = body;
-    if (!gameId) return;
 
-    let game = await this.gameModel.findOne({ gameId });
+    const game = await this.gameModel.findOne({ gameId });
     if (!game) {
-      game = new this.gameModel({ gameId, fen: START_FEN, history: [] });
+      client.emit(ServerEvents.GAME_NOT_FOUND, { gameId });
+      return;
     }
 
-    const color = this.assignSeat(game, playerName, preferredColor, client.id);
-    this.seats.set(client.id, { gameId, color });
-
+    const color = this.seats.take(client.id, game, playerName, preferredColor);
     client.join(gameId);
     await game.save();
 
     client.emit(ServerEvents.PLAYER_ASSIGNED, { gameId, color });
-    this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toPayload(game));
+    this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));
+    if (color) this.server.emit(ServerEvents.OPEN_GAMES_CHANGED);
   }
 
   @SubscribeMessage(ClientEvents.LEAVE_GAME)
@@ -127,7 +103,7 @@ export class Gateway
     @ConnectedSocket() client: Socket,
   ) {
     client.leave(body.gameId);
-    this.seats.delete(client.id);
+    this.releaseSeat(client.id);
   }
 
   @SubscribeMessage(ClientEvents.MAKE_MOVE)
@@ -136,7 +112,7 @@ export class Gateway
     @ConnectedSocket() client: Socket,
   ) {
     const { gameId, move } = body;
-    const seat = this.seats.get(client.id);
+    const seat = this.seats.seatOf(client.id);
 
     if (!seat || seat.gameId !== gameId || !seat.color) {
       return this.rejectMove(client, body, 'not a player in this game');
@@ -166,48 +142,12 @@ export class Gateway
     game.history = [...game.history, result];
     await game.save();
 
-    this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toPayload(game));
+    this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));
   }
 
-  /**
-   * Picks a seat for a joining player. A player whose name already holds a
-   * seat gets it back, unless another connected socket is sitting in it.
-   * Otherwise the preferred color is tried first. Returns null for spectators.
-   */
-  private assignSeat(
-    game: Game,
-    playerName: string,
-    preferredColor: JoinGameBody['preferredColor'],
-    socketId: string,
-  ): Color | null {
-    const colors: Color[] = ['w', 'b'];
-
-    const reclaimable = colors.find(
-      (color) =>
-        game[seatField(color)] === playerName &&
-        !this.isSeatOccupied(game.gameId, color, socketId),
-    );
-    if (reclaimable) return reclaimable;
-
-    const order: Color[] = preferredColor === 'black' ? ['b', 'w'] : ['w', 'b'];
-    const open = order.find((color) => !game[seatField(color)]);
-    if (!open) return null;
-
-    game[seatField(open)] = playerName;
-    return open;
-  }
-
-  private isSeatOccupied(gameId: string, color: Color, exceptSocketId: string) {
-    for (const [socketId, seat] of this.seats) {
-      if (
-        socketId !== exceptSocketId &&
-        seat.gameId === gameId &&
-        seat.color === color
-      ) {
-        return true;
-      }
-    }
-    return false;
+  private releaseSeat(socketId: string) {
+    const seat = this.seats.release(socketId);
+    if (seat?.color) this.server.emit(ServerEvents.OPEN_GAMES_CHANGED);
   }
 
   private rejectMove(
@@ -222,6 +162,6 @@ export class Gateway
       reason,
     });
     // Resynchronise the client, which applied the move optimistically.
-    if (game) client.emit(ServerEvents.GAME_EVENT, toPayload(game));
+    if (game) client.emit(ServerEvents.GAME_EVENT, toState(game));
   }
 }

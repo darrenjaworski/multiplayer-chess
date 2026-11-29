@@ -37,7 +37,7 @@ Server (`cd server`):
 ```bash
 npm run start:dev                    # nest watch mode, listens on :8000
 npm test                             # jest, picks up src/**/*.spec.ts
-npx jest src/gateway/gateway.spec.ts # one file
+npx jest src/games/gateway.spec.ts   # one file
 npm run test:e2e                     # jest with test/jest-e2e.json
 npm run lint                         # eslint --fix
 npm run format                       # prettier
@@ -57,28 +57,43 @@ CI runs the same checks (`.github/workflows/client-static-checks.yml`, `server-s
 
 ## Architecture
 
+Design rules: the server keeps a RESTful API, with Socket.IO used only where seat ownership must be tied to a live connection. The client keeps the simplest flat routing, with paths that mirror the REST resources.
+
+### Server API (`server/src/games/`)
+
+REST, in `games.controller.ts`:
+
+| Method and path | Purpose |
+|---|---|
+| `GET /games` | Summaries of all stored games |
+| `GET /games?status=open` | Games with one connected player waiting. Any other status returns 400. |
+| `POST /games` | Create an empty game. The server picks the id with `randomUUID`. |
+| `GET /games/:id` | Full game state, or 404 |
+
+Socket.IO, in `gateway.ts`:
+- Client to server: `joinGame` (take a seat or spectate), `leaveGame`, `makeMove`.
+- Server to client: `playerAssigned` (your color, or `null` for spectators), `gameEvent` (authoritative state, sent to the game's room), `invalidMove` (with a `reason`, followed by `gameEvent` so the client resyncs), `gameNotFound`, and `openGamesChanged`. The last carries no payload and tells clients to refetch `GET /games?status=open`.
+- Games must exist before anyone joins. Joining an unknown id gets `gameNotFound` and never creates a game.
+
+`seats.service.ts` tracks, in memory, which socket holds which seat. The gateway and controller share it. A reconnecting player gets their seat back by matching their name, unless a connected socket already holds that seat. Open games are computed from this service, so a server restart empties the list until clients reconnect.
+
+`makeMove` checks seat ownership and turn order, then validates the move with chess.js. chess.js throws on illegal moves rather than returning `null`. The game is saved to Mongo (`server/src/schemas/game.schema.ts`) and broadcast. The client mirrors the socket event names in `SocketEvents` in `client/src/state-management/slices/gameSockets.ts`.
+
+### Client routing (`client/src/presentation/routing/Routing.tsx`)
+
+A flat `routes` array with no nesting and no route actions: `/` (start), `/local` (setup, then the board, on one page), `/games` (open games, create, join by id), `/games/:id` (online game), and `*` (not found). Both `LocalGame` and `OnlineGame` render the shared `components/GameBoard.tsx`.
+
 ### Client state flow
 
-- Redux store (`client/src/state-management/`) has four slices: `game` (FEN, history, captured pieces, players, clock history, mode/type, forfeit/timeout), `gameSockets` (connection flag + `sendGameUpdate` thunk), `settings`, and `theme`. Most derived chess state (check, checkmate, endgame result, PGN) is computed in selectors by building a `Chess` instance from the stored FEN/history, not stored directly.
-- The `game` slice rebuilds positions by replaying `history` SAN moves through `chess.js` (`loadFromHistory`, `undoMove`, `getPGN`), so `history` is the source of truth and `fen` follows from it.
-- `GameTypes` (`humanVsHumanLocal`, `humanVsHumanRemote`, `humanVsAi`, `observer`) gates socket behavior: `SocketIOProvider` and `useJoinGame` skip socket listeners and join/leave emits for local games.
-- The Socket.IO client is a module-level singleton in `client/src/providers/socket/index.ts`, created at import time from `VITE_WEBSOCKETS_URL`.
-- Moving a piece (`Chessboard.tsx` `commitMove`) validates locally with `chess.js`, dispatches `addCaptured`, then emits `makeMove` and dispatches `sendGameUpdate` (which emits `gameUpdate`). The board's FEN and history update when the server broadcasts `gameEvent` back and `SocketIOProvider` dispatches `loadFromHistory`. The move does not take effect in Redux until the server replies.
-- Routing (`presentation/routing/Routing.tsx`): `/` start, `/join`, `/game/local` (setup) → `/game/local/play`, and `/game/:id`. `Game.tsx` keeps the URL in sync with `state.game.id` and redirects local play back to setup if player names are missing.
-- Presentation is organized as `presentation/{atoms,components,pages,theme,soundEffects}`. Board color themes live in `theme/boards/*` and go through `generateTheme`. Light/dark app themes are passed through Emotion's `ThemeProvider`.
-
-### Server
-
-- A single WebSocket gateway, `server/src/gateway/gateway.ts` (`@WebSocketGateway({ cors: true })` on port 8000), uses Socket.IO rooms keyed by `gameId`:
-  - `joinGame`: find or create a `Game` document, assign the player to white or black based on `preferredColor`, join the room, and broadcast `gameEvent`.
-  - `leaveGame`: leave the room.
-  - `gameUpdate`: rebroadcast the client payload to the room, then upsert it into Mongo. The server does not validate it.
-  - `makeMove`: validate with `chess.js` against the stored FEN, persist, and broadcast `gameEvent`. Emits `invalidMove` to the sender on failure.
-- Mongo schema: `server/src/schemas/game.schema.ts` (`gameId`, `fen`, `history: Move[]`, optional `whitePlayer`/`blackPlayer`).
-- Event names on the client and server are plain strings that must match: `joinGame`, `leaveGame`, `gameUpdate`, `makeMove`, `gameEvent`, `invalidMove`.
+- The Redux store (`client/src/state-management/`) has four slices: `game`, `gameSockets`, `settings` and `theme`. Derived chess state (check, checkmate, endgame, PGN) is computed in selectors from FEN and history.
+- `history` is the source of truth. Positions and captured pieces are rebuilt by replaying moves through chess.js.
+- `getIsOnlineGame` gates all socket behavior. `startOnlineGame(id)` resets the store for an online game, and `resetGame` returns to a local game.
+- Moves go through the `playMove` thunk in `gameSockets.ts`. It applies the move to the store straight away and, for online games, sends `makeMove`. `SocketIOProvider` dispatches `receiveGameState` for each `gameEvent`, which re-seats players relative to this client: you at the bottom, opponent remote.
+- REST calls live in `client/src/api/games.ts`. Its base URL comes from `VITE_WEBSOCKETS_URL`, the same server.
+- The Socket.IO client is a module-level singleton in `client/src/providers/socket/index.ts`. `useJoinGame` and `useOpenGames` re-run their join or fetch on reconnect.
 
 ### Testing helpers (client)
 
 - `client/src/test-config/renderComponentWith.tsx` provides render helpers that wrap components with a `redux-mock-store` store, the Emotion theme, and a router (`renderComponentWithStore`, `renderComponentWithRouter`, `renderAtomWithPropsAndTheme`, and others).
 - `client/src/test-config/fakeStores.ts` provides prebuilt mock stores for common positions: black to move, captured pieces, a pawn ready to promote, forfeit, custom players, or any `Chess` instance through `createStoreWithGameState`. Mock stores record dispatched actions but do not run reducers.
-- Tests live in `__tests__/` directories next to the code they cover. Socket tests use `socket.io-mock`.
+- Tests live in `__tests__/` directories next to the code they cover. Newer tests mock the socket with a Node `EventEmitter` via `vi.hoisted` and use `createRealStore()` (`test-config/realStore.ts`) to assert on real reducer output. Router tests mount `routes` with `useRoutes` inside a `MemoryRouter`, because data-router navigation under jsdom fails on an `AbortSignal` mismatch.

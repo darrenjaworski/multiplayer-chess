@@ -9,7 +9,7 @@ import {
 } from "../../../state-management/slices/game";
 import { createRealStore } from "../../../test-config/realStore";
 import { theme } from "../../theme/theme";
-import { Game } from "../Game";
+import { OnlineGame } from "../OnlineGame";
 
 const { socket } = vi.hoisted(() => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -28,7 +28,7 @@ const renderAt = (path: string) => {
           initialEntries={[{ pathname: path, state: { playerName: "alice" } }]}
         >
           <Routes>
-            <Route path="/game/:id" element={<Game />} />
+            <Route path="/games/:id" element={<OnlineGame />} />
           </Routes>
         </MemoryRouter>
       </ThemeProvider>
@@ -39,7 +39,7 @@ const renderAt = (path: string) => {
 
 describe("online game screen", () => {
   it("starts an online game for the id in the URL and joins it", () => {
-    const store = renderAt("/game/abc");
+    const store = renderAt("/games/abc");
 
     expect(store.getState().game.id).toBe("abc");
     expect(store.getState().game.type).toBe(GameTypes.humanVsHumanRemote);
@@ -49,8 +49,20 @@ describe("online game screen", () => {
     );
   });
 
+  it("shows not found when the server does not know the game", () => {
+    renderAt("/games/abc");
+    act(() => {
+      socket
+        .listeners("gameNotFound")
+        .forEach((listener: Function) => listener({ gameId: "abc" }));
+    });
+
+    expect(screen.queryByTestId("game")).not.toBeInTheDocument();
+    expect(screen.getByText(/game not found/i)).toBeInTheDocument();
+  });
+
   it("does not offer undo, which the server cannot apply", () => {
-    const store = renderAt("/game/abc");
+    const store = renderAt("/games/abc");
     act(() => {
       store.dispatch(
         syncRemoteGame({ history: [], whitePlayer: "alice", localColor: "w" }),

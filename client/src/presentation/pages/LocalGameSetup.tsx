@@ -1,10 +1,8 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../state-management/hooks";
 import {
-  GameTypes,
-  updateGameType,
+  resetGame,
   updateMode,
   updatePlayers,
 } from "../../state-management/slices/game";
@@ -26,15 +24,19 @@ const FieldGroup = styled.div`
   gap: 0.25rem;
 `;
 
-export function LocalGameSetup() {
+interface LocalGameSetupProps {
+  onStart: () => void;
+}
+
+export function LocalGameSetup({ onStart }: LocalGameSetupProps) {
   const [whiteName, setWhiteName] = useState("");
   const [blackName, setBlackName] = useState("");
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    // Set players and mode in Redux for local play
+    // Clear any previous game, including an online one, before naming players.
+    dispatch(resetGame());
     dispatch(
       updatePlayers([
         { username: whiteName, eloScore: 1, color: "w", type: 0 },
@@ -42,9 +44,7 @@ export function LocalGameSetup() {
       ]),
     );
     dispatch(updateMode(0)); // 0 = untimed
-    // Set game type to local
-    dispatch(updateGameType(GameTypes.humanVsHumanLocal));
-    navigate("/game/local/play");
+    onStart();
   }
 
   return (

@@ -17,13 +17,8 @@ export const Start = () => {
   return (
     <MenuScreen data-testid="start">
       <h1>Welcome to Multiplayer Chess</h1>
-      <Button onClick={() => navigate("/game/local")}>Play locally</Button>
-      <Button onClick={() => navigate("/game/computer")}>
-        Play against computer
-      </Button>
-      <Button onClick={() => navigate("/join")}>
-        Create or join online game
-      </Button>
+      <Button onClick={() => navigate("/local")}>Play locally</Button>
+      <Button onClick={() => navigate("/games")}>Play online</Button>
     </MenuScreen>
   );
 };

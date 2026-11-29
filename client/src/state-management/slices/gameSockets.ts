@@ -14,6 +14,7 @@ import {
   getIsOnlineGame,
   startOnlineGame,
   syncRemoteGame,
+  toPlainMove,
   updateGame,
 } from "./game";
 
@@ -25,6 +26,9 @@ export const SocketEvents = {
   gameEvent: "gameEvent",
   playerAssigned: "playerAssigned",
   invalidMove: "invalidMove",
+  gameNotFound: "gameNotFound",
+  /** Payload-free hint to refetch GET /games?status=open. */
+  openGamesChanged: "openGamesChanged",
 } as const;
 
 export interface MoveAttempt {
@@ -103,7 +107,7 @@ export const playMove =
 
     let move: Move;
     try {
-      move = game.move(attempt);
+      move = toPlainMove(game.move(attempt));
     } catch {
       return null; // chess.js throws on illegal moves
     }

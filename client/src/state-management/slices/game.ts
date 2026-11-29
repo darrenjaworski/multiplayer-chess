@@ -100,6 +100,42 @@ const capturedFromHistory = (history: Move[]): Piece[] =>
       type: move.captured!,
     }));
 
+/**
+ * chess.js returns Move class instances; Redux state must hold plain objects.
+ * Copies the data fields and leaves the class's helper methods behind.
+ */
+export const toPlainMove = (move: Move): Move => {
+  const {
+    color,
+    from,
+    to,
+    piece,
+    captured,
+    promotion,
+    flags,
+    san,
+    lan,
+    before,
+    after,
+  } = move;
+  return {
+    color,
+    from,
+    to,
+    piece,
+    flags,
+    san,
+    lan,
+    before,
+    after,
+    ...(captured ? { captured } : {}),
+    ...(promotion ? { promotion } : {}),
+  } as Move;
+};
+
+const plainHistory = (game: Chess): Move[] =>
+  game.history({ verbose: true }).map(toPlainMove);
+
 const replay = (history: Move[]) => {
   const game = new Chess();
   history.forEach((move) => game.move(move.san));
@@ -124,7 +160,7 @@ export const GameSlice = createSlice({
     updateGame: (state, action: PayloadAction<UpdateGamePayload>) => {
       const game = new Chess(action.payload.fen);
       const updatedHistory = action.payload.move
-        ? [...state.history, action.payload.move]
+        ? [...state.history, toPlainMove(action.payload.move)]
         : [...state.history];
 
       state.fen = game.fen();
@@ -151,14 +187,14 @@ export const GameSlice = createSlice({
 
       state.fen = game.fen();
       state.turn = game.turn();
-      state.history = game.history({ verbose: true });
+      state.history = plainHistory(game);
     },
     loadFromHistory: (state, action: PayloadAction<Move[]>) => {
       const game = replay(action.payload);
 
       state.fen = game.fen();
       state.turn = game.turn();
-      state.history = game.history({ verbose: true });
+      state.history = plainHistory(game);
       state.captured = capturedFromHistory(state.history);
     },
     syncRemoteGame: (state, action: PayloadAction<SyncRemoteGamePayload>) => {
@@ -167,7 +203,7 @@ export const GameSlice = createSlice({
 
       state.fen = game.fen();
       state.turn = game.turn();
-      state.history = game.history({ verbose: true });
+      state.history = plainHistory(game);
       state.captured = capturedFromHistory(state.history);
 
       // players[0] is drawn at the bottom of the board.
@@ -212,7 +248,7 @@ export const GameSlice = createSlice({
 
       state.fen = game.fen();
       state.turn = game.turn();
-      state.history = game.history({ verbose: true });
+      state.history = plainHistory(game);
     },
     updatePlayerClock: (state, action: PayloadAction<number>) => {
       const fullClockHistory = state.playerClockHistory

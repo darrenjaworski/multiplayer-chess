@@ -2,9 +2,10 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Server, Socket } from 'socket.io';
 import { Game } from '../schemas/game.schema';
+import { START_FEN } from './game-state';
 import { Gateway } from './gateway';
+import { SeatsService } from './seats.service';
 
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4_FEN =
   'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
@@ -22,40 +23,26 @@ const createClient = (id: string): MockSocket => ({
   leave: jest.fn(),
 });
 
-const createGameDoc = (overrides: Record<string, any> = {}) => {
-  const doc: any = {
-    gameId: 'g1',
-    fen: START_FEN,
-    history: [],
-    whitePlayer: undefined,
-    blackPlayer: undefined,
-    save: jest.fn().mockResolvedValue(true),
-    ...overrides,
-  };
-  return doc;
-};
-
 describe('Gateway', () => {
   let gateway: Gateway;
   let server: { in: jest.Mock; emit: jest.Mock };
-  let gameModelMock: any;
   let games: Record<string, any>;
+
+  /** Stores a game the way POST /games would. */
+  const seed = (gameId = 'g1') => {
+    const doc: any = { gameId, fen: START_FEN, history: [] };
+    doc.save = jest.fn().mockResolvedValue(doc);
+    games[gameId] = doc;
+    return doc;
+  };
 
   beforeEach(async () => {
     games = {};
-
-    // Behaves like a Mongoose model: `new Model(data)` and `Model.findOne()`.
-    gameModelMock = jest.fn().mockImplementation((data) => {
-      const doc = createGameDoc(data);
-      doc.save = jest.fn().mockImplementation(async () => {
-        games[doc.gameId] = doc;
-        return doc;
-      });
-      return doc;
-    });
-    gameModelMock.findOne = jest
-      .fn()
-      .mockImplementation(async ({ gameId }) => games[gameId] ?? null);
+    const gameModel = {
+      findOne: jest
+        .fn()
+        .mockImplementation(async ({ gameId }) => games[gameId] ?? null),
+    };
 
     server = {
       in: jest.fn().mockReturnThis(),
@@ -65,12 +52,14 @@ describe('Gateway', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         Gateway,
-        { provide: getModelToken(Game.name), useValue: gameModelMock },
+        SeatsService,
+        { provide: getModelToken(Game.name), useValue: gameModel },
       ],
     }).compile();
 
     gateway = module.get<Gateway>(Gateway);
     gateway.server = server as unknown as Server;
+    seed();
   });
 
   const join = (
@@ -88,85 +77,14 @@ describe('Gateway', () => {
     gateway.onMakeMove({ gameId, move: m }, client as unknown as Socket);
 
   describe('onJoinGame', () => {
-    it('creates a new game at the starting position', async () => {
-      const alice = createClient('a');
-      await join(alice, 'Alice');
-
-      expect(games.g1).toBeDefined();
-      expect(games.g1.fen).toBe(START_FEN);
-      expect(alice.join).toHaveBeenCalledWith('g1');
-    });
-
-    it('seats the first player as white when there is no preference', async () => {
-      const alice = createClient('a');
-      await join(alice, 'Alice');
-
-      expect(games.g1.whitePlayer).toBe('Alice');
-      expect(alice.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: 'w',
-      });
-    });
-
-    it('honours a preference for black', async () => {
+    it('seats the player, persists the name and tells them their color', async () => {
       const alice = createClient('a');
       await join(alice, 'Alice', 'black');
 
       expect(games.g1.blackPlayer).toBe('Alice');
-      expect(games.g1.whitePlayer).toBeUndefined();
+      expect(games.g1.save).toHaveBeenCalled();
+      expect(alice.join).toHaveBeenCalledWith('g1');
       expect(alice.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: 'b',
-      });
-    });
-
-    it('seats the second player in the remaining color', async () => {
-      await join(createClient('a'), 'Alice', 'black');
-      const bob = createClient('b');
-      await join(bob, 'Bob', 'black');
-
-      expect(games.g1.whitePlayer).toBe('Bob');
-      expect(bob.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: 'w',
-      });
-    });
-
-    it('makes a third player a spectator', async () => {
-      await join(createClient('a'), 'Alice');
-      await join(createClient('b'), 'Bob');
-      const carol = createClient('c');
-      await join(carol, 'Carol');
-
-      expect(games.g1.whitePlayer).toBe('Alice');
-      expect(games.g1.blackPlayer).toBe('Bob');
-      expect(carol.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: null,
-      });
-    });
-
-    it('gives a reconnecting player their seat back', async () => {
-      const alice = createClient('a');
-      await join(alice, 'Alice');
-      await join(createClient('b'), 'Bob');
-      gateway.handleDisconnect(alice as unknown as Socket);
-
-      const aliceAgain = createClient('a2');
-      await join(aliceAgain, 'Alice', 'black');
-
-      expect(aliceAgain.emit).toHaveBeenCalledWith('playerAssigned', {
-        gameId: 'g1',
-        color: 'w',
-      });
-    });
-
-    it('does not hand a connected player’s seat to someone with the same name', async () => {
-      await join(createClient('a'), 'Anonymous');
-      const impostor = createClient('b');
-      await join(impostor, 'Anonymous');
-
-      expect(impostor.emit).toHaveBeenCalledWith('playerAssigned', {
         gameId: 'g1',
         color: 'b',
       });
@@ -184,9 +102,35 @@ describe('Gateway', () => {
         blackPlayer: undefined,
       });
     });
+
+    it('tells the client when the game does not exist', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice', undefined, 'missing');
+
+      expect(alice.emit).toHaveBeenCalledWith('gameNotFound', {
+        gameId: 'missing',
+      });
+      expect(alice.join).not.toHaveBeenCalled();
+      expect(games.missing).toBeUndefined();
+    });
+
+    it('lets open-game lists know when a player takes a seat', async () => {
+      await join(createClient('a'), 'Alice');
+      expect(server.emit).toHaveBeenCalledWith('openGamesChanged');
+    });
+
+    it('does not notify open-game lists when a spectator joins', async () => {
+      await join(createClient('a'), 'Alice');
+      await join(createClient('b'), 'Bob');
+      server.emit.mockClear();
+
+      await join(createClient('c'), 'Carol');
+
+      expect(server.emit).not.toHaveBeenCalledWith('openGamesChanged');
+    });
   });
 
-  describe('onLeaveGame', () => {
+  describe('leaving', () => {
     it('leaves the room and frees the seat for reclaiming', async () => {
       const alice = createClient('a');
       await join(alice, 'Alice');
@@ -195,11 +139,26 @@ describe('Gateway', () => {
       expect(alice.leave).toHaveBeenCalledWith('g1');
 
       const aliceAgain = createClient('a2');
-      await join(aliceAgain, 'Alice');
+      await join(aliceAgain, 'Alice', 'black');
       expect(aliceAgain.emit).toHaveBeenCalledWith('playerAssigned', {
         gameId: 'g1',
         color: 'w',
       });
+    });
+
+    it('notifies open-game lists when a seated player disconnects', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+      server.emit.mockClear();
+
+      gateway.handleDisconnect(alice as unknown as Socket);
+
+      expect(server.emit).toHaveBeenCalledWith('openGamesChanged');
+    });
+
+    it('stays quiet when a socket without a seat disconnects', () => {
+      gateway.handleDisconnect(createClient('x') as unknown as Socket);
+      expect(server.emit).not.toHaveBeenCalled();
     });
   });
 
@@ -288,9 +247,5 @@ describe('Gateway', () => {
 
       expect(games.g1.history.map((m: any) => m.san)).toEqual(['e4', 'e5']);
     });
-  });
-
-  it('no longer accepts unvalidated full-state game updates', () => {
-    expect((gateway as any).onGameUpdate).toBeUndefined();
   });
 });

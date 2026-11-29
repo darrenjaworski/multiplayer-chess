@@ -9,7 +9,7 @@ import {
 } from "../../../state-management/slices/game";
 import { createStoreWithPlayers } from "../../../test-config/fakeStores";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
-import { Game } from "../Game";
+import { GameBoard } from "../GameBoard";
 
 vi.mock("socket.io-client");
 vi.mock("../../../providers/socket", () => {
@@ -18,9 +18,9 @@ vi.mock("../../../providers/socket", () => {
   };
 });
 
-describe("game screen", () => {
+describe("game board", () => {
   it("shows player names on screen", () => {
-    renderComponentWithStore(<Game />);
+    renderComponentWithStore(<GameBoard />);
 
     const players = screen.getAllByTestId("player");
 
@@ -32,7 +32,7 @@ describe("game screen", () => {
   });
 
   it("shows the player names", () => {
-    renderComponentWithStore(<Game />);
+    renderComponentWithStore(<GameBoard />);
 
     const players = screen.getAllByTestId("player-name");
     const p1Name = players[1];
@@ -43,7 +43,7 @@ describe("game screen", () => {
   });
 
   it("shows the player elo rankings", () => {
-    renderComponentWithStore(<Game />);
+    renderComponentWithStore(<GameBoard />);
 
     const players = screen.getAllByTestId("player-ranking");
     const p1Elo = players[1];
@@ -70,8 +70,8 @@ describe("game screen", () => {
     ];
     const reversedPlayerStore = createStoreWithPlayers(players);
     const { container } = renderComponentWithStore(
-      <Game />,
-      reversedPlayerStore
+      <GameBoard />,
+      reversedPlayerStore,
     );
 
     const playerNames = screen.getAllByTestId("player-name");
