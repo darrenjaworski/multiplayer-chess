@@ -6,6 +6,7 @@ concurrency:
 
 on:
   push:
+    branches: [main]
     paths:
       - "client/src/**"
       - "client/public/**"
@@ -20,12 +21,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
+          cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - run: npm run tsc
+      - run: npm run test:report
       - run: npm run build
 
       - name: Deploy 🚀

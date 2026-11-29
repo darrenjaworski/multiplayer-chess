@@ -6,8 +6,16 @@ concurrency:
 
 on:
   push:
+    branches: [main]
     paths:
       - "client/**"
+      - ".nvmrc"
+      - ".github/workflows/client-static-checks.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - ".nvmrc"
+      - ".github/workflows/client-static-checks.yml"
   workflow_dispatch:
 
 defaults:
@@ -19,10 +27,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
       - run: npm ci
-      - run: npm test run --reporter=verbose
       - run: npm run tsc
+      - run: npm run test:report -- --reporter=verbose
+      - run: npm run build
