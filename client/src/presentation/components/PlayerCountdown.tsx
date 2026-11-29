@@ -49,22 +49,20 @@ export const PlayerCountdown = (props: PlayerCountdownProps) => {
   const dispatch = useAppDispatch();
   const [timeLeft, setTimeLeft] = useState(startTime);
 
+  // One interval per turn; the functional update avoids a stale timeLeft.
   useEffect(() => {
     if (!turn) return;
+    const playerClock = setInterval(
+      () => setTimeLeft((left) => Math.max(left - 1, 0)),
+      1000,
+    );
+    return () => clearInterval(playerClock);
+  }, [turn]);
 
-    const playerClock = setInterval(() => {
-      if (timeLeft < 1) {
-        clearInterval(playerClock);
-        dispatch(updatePlayerTimeout(true));
-        return;
-      }
-      setTimeLeft(timeLeft - 1);
-    }, 1000);
-
-    return () => {
-      clearInterval(playerClock);
-    };
-  });
+  // Running out of time ends the game, once.
+  useEffect(() => {
+    if (turn && timeLeft === 0) dispatch(updatePlayerTimeout(true));
+  }, [turn, timeLeft, dispatch]);
 
   useEffect(() => {
     if (!gameStarted) return;

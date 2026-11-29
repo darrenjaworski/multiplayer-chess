@@ -10,6 +10,7 @@ import {
   getGameStarted,
   getIsColorInCheck,
   getIsColorInCheckMate,
+  getIsEndgame,
   getTurn,
   Player,
   undoMove,
@@ -83,6 +84,7 @@ export const GamePlayer = (props: GamePlayerProps) => {
   const isPlayerCheckMated = useAppSelector(getIsColorInCheckMate(piecesColor));
   const gameHasStarted = useAppSelector(getGameStarted);
   const mode = useAppSelector(getGameMode);
+  const isEndgame = useAppSelector(getIsEndgame);
 
   const isPlayersTurn = gameTurn === piecesColor;
   // Seconds per player in timed modes; undefined when untimed.
@@ -144,7 +146,7 @@ export const GamePlayer = (props: GamePlayerProps) => {
       {timeLimit !== undefined && (
         <PlayerCountdown
           color={piecesColor}
-          turn={isPlayersTurn && gameHasStarted}
+          turn={isPlayersTurn && gameHasStarted && !isEndgame}
           startTime={timeLimit}
         />
       )}
