@@ -71,7 +71,7 @@ REST, in `games.controller.ts`:
 | `GET /games/:id` | Full game state, or 404 |
 
 Socket.IO, in `gateway.ts`:
-- Client to server: `joinGame` (take a seat or spectate), `leaveGame`, `makeMove`.
+- Client to server: `joinGame` (take a seat or spectate), `leaveGame`, `makeMove`, `resign`.
 - Server to client: `playerAssigned` (your color, or `null` for spectators, plus a `seatToken` the first time a seat is taken), `invalidRequest` (a payload failed validation), `gameEvent` (authoritative state, sent to the game's room), `invalidMove` (with a `reason`, followed by `gameEvent` so the client resyncs), `gameNotFound`, and `openGamesChanged`. The last carries no payload and tells clients to refetch `GET /games?status=open`.
 - Games must exist before anyone joins. Joining an unknown id gets `gameNotFound` and never creates a game.
 
@@ -80,6 +80,8 @@ Socket.IO, in `gateway.ts`:
 Games expire on their own: each document has an `expiresAt`, and a TTL index on it (`game.schema.ts`) has MongoDB delete the game once it passes. `game-lifetime.ts` sets the windows: 1 hour for a created game nobody sits down in, then 7 days after the latest seat taken or move (spectators don't extend it). `GameCleanupService` backfills `expiresAt` on startup for games saved before expiry existed. Server-written query operators must be wrapped in `mongoose.trusted()`, because `sanitizeFilter` (below) otherwise neutralises them.
 
 Every socket payload goes through `validation.ts` (UUID game ids, trimmed names of at most 30 characters, square names) before any database call, and Mongoose `sanitizeFilter` is on in `main.ts` as a second layer against query-operator injection. Open games are computed from this service, so a server restart empties the list until clients reconnect.
+
+A game's `result` (`{ winner: 'w' | 'b' | null, reason: 'checkmate' | 'stalemate' | 'draw' | 'resignation' }`) is set after a game-ending move or by `resign` (seated players only, once an opponent has joined). Once set, moves and further resignations are rejected; `gameEvent` carries it. The client's `getGameOutcome` selector combines it with local forfeit, timeout and board state, and `CompletionModal` names players by colour.
 
 `makeMove` checks seat ownership and turn order, then validates the move with chess.js. chess.js throws on illegal moves rather than returning `null`. The game is saved to Mongo (`server/src/schemas/game.schema.ts`) and broadcast. The client mirrors the socket event names in `SocketEvents` in `client/src/state-management/slices/gameSockets.ts`.
 

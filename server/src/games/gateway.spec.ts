@@ -230,6 +230,140 @@ describe('Gateway', () => {
     });
   });
 
+  describe('game results', () => {
+    let alice: MockSocket;
+    let bob: MockSocket;
+
+    beforeEach(async () => {
+      alice = createClient('a');
+      bob = createClient('b');
+      await join(alice, 'Alice', { preferredColor: 'white' });
+      await join(bob, 'Bob');
+    });
+
+    const foolsMate = async () => {
+      await move(alice, { from: 'f2', to: 'f3' });
+      await move(bob, { from: 'e7', to: 'e5' });
+      await move(alice, { from: 'g2', to: 'g4' });
+      await move(bob, { from: 'd8', to: 'h4' });
+    };
+
+    it('records checkmate as a win for the mating side', async () => {
+      await foolsMate();
+
+      expect(games[GAME].result).toEqual({ winner: 'b', reason: 'checkmate' });
+      expect(server.emit).toHaveBeenCalledWith(
+        'gameEvent',
+        expect.objectContaining({
+          result: { winner: 'b', reason: 'checkmate' },
+        }),
+      );
+    });
+
+    it('rejects moves once the game is over', async () => {
+      await foolsMate();
+      const fen = games[GAME].fen;
+
+      await move(alice, { from: 'a2', to: 'a3' });
+
+      expect(games[GAME].fen).toBe(fen);
+      expect(lastEmit(alice, 'invalidMove')).toEqual(
+        expect.objectContaining({ reason: 'game is over' }),
+      );
+    });
+
+    it('reports no result while the game is in progress', async () => {
+      await move(alice, { from: 'e2', to: 'e4' });
+      expect(games[GAME].result).toBeUndefined();
+    });
+  });
+
+  describe('onResign', () => {
+    const resign = (client: MockSocket, body: unknown = { gameId: GAME }) =>
+      gateway.onResign(body, client as unknown as Socket);
+
+    it('ends the game as a win for the opponent', async () => {
+      const alice = createClient('a');
+      const bob = createClient('b');
+      await join(alice, 'Alice', { preferredColor: 'white' });
+      await join(bob, 'Bob');
+      server.emit.mockClear();
+
+      await resign(bob);
+
+      expect(games[GAME].result).toEqual({
+        winner: 'w',
+        reason: 'resignation',
+      });
+      expect(games[GAME].save).toHaveBeenCalled();
+      expect(server.in).toHaveBeenCalledWith(GAME);
+      expect(server.emit).toHaveBeenCalledWith(
+        'gameEvent',
+        expect.objectContaining({
+          result: { winner: 'w', reason: 'resignation' },
+        }),
+      );
+    });
+
+    it('refuses a resignation from a spectator', async () => {
+      await join(createClient('a'), 'Alice');
+      await join(createClient('b'), 'Bob');
+      const carol = createClient('c');
+      await join(carol, 'Carol');
+
+      await resign(carol);
+
+      expect(games[GAME].result).toBeUndefined();
+      expect(lastEmit(carol, 'invalidRequest')).toEqual({
+        event: 'resign',
+        reason: 'not a player in this game',
+      });
+    });
+
+    it('refuses a resignation before an opponent has joined', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+
+      await resign(alice);
+
+      expect(games[GAME].result).toBeUndefined();
+      expect(lastEmit(alice, 'invalidRequest')).toEqual({
+        event: 'resign',
+        reason: 'no opponent yet',
+      });
+    });
+
+    it('refuses a resignation once the game is over', async () => {
+      const alice = createClient('a');
+      const bob = createClient('b');
+      await join(alice, 'Alice');
+      await join(bob, 'Bob');
+      await resign(bob);
+
+      await resign(alice);
+
+      expect(games[GAME].result).toEqual({
+        winner: 'w',
+        reason: 'resignation',
+      });
+      expect(lastEmit(alice, 'invalidRequest')).toEqual({
+        event: 'resign',
+        reason: 'game is over',
+      });
+    });
+
+    it('rejects a malformed request without a lookup', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+      gameModel.findOne.mockClear();
+
+      await resign(alice, { gameId: { $ne: '' } });
+
+      expect(gameModel.findOne).not.toHaveBeenCalled();
+      expect(lastEmit(alice, 'invalidRequest')).toEqual({ event: 'resign' });
+    });
+  });
+
   describe('leaving', () => {
     it('leaves the room', async () => {
       const alice = createClient('a');

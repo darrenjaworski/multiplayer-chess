@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Move } from 'chess.js';
 import { HydratedDocument } from 'mongoose';
+import type { GameResult } from '../games/game-state';
 
 export type GameDocument = HydratedDocument<Game>;
 
@@ -28,6 +29,10 @@ export class Game {
   /** SHA-256 of the black seat's token; never sent to clients. */
   @Prop({ required: false })
   blackSeatToken?: string;
+
+  /** Set once the game is over; no moves or resignations after that. */
+  @Prop({ type: Object, required: false })
+  result?: GameResult;
 
   /** When MongoDB deletes this game; see games/game-lifetime.ts. */
   @Prop({ type: Date, required: false })

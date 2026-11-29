@@ -2,7 +2,7 @@ import {
   MAX_NAME_LENGTH,
   isGameId,
   parseJoinGame,
-  parseLeaveGame,
+  parseGameRef,
   parseMakeMove,
 } from './validation';
 
@@ -109,13 +109,13 @@ describe('validation', () => {
     });
   });
 
-  describe('parseLeaveGame', () => {
+  describe('parseGameRef (leaveGame, resign)', () => {
     it('accepts a valid game id', () => {
-      expect(parseLeaveGame({ gameId: ID })).toEqual({ gameId: ID });
+      expect(parseGameRef({ gameId: ID })).toEqual({ gameId: ID });
     });
 
     it('rejects anything else', () => {
-      expect(parseLeaveGame({ gameId: { $ne: '' } })).toBeNull();
+      expect(parseGameRef({ gameId: { $ne: '' } })).toBeNull();
     });
   });
 });

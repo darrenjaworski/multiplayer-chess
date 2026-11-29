@@ -3,7 +3,7 @@ import { render, RenderResult } from "@testing-library/react";
 import React from "react";
 import { Provider } from "react-redux";
 import { BrowserRouter, Route, RouterProvider, Routes } from "react-router-dom";
-import { MockStoreEnhanced } from "redux-mock-store";
+import type { Store } from "redux";
 import { ButtonProps } from "../presentation/atoms/Button";
 import { router } from "../presentation/routing/Routing";
 import { AvailableThemes } from "../presentation/theme/@types/Theme";
@@ -13,7 +13,7 @@ import { createDefaultStore } from "./fakeStores";
 
 export const renderComponentWithStore = (
   ComponentToRender: React.ReactElement,
-  definedStore: MockStoreEnhanced<RootState> | null = null
+  definedStore: Store<RootState> | null = null
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
 
@@ -33,7 +33,7 @@ export const renderComponentWithStore = (
 
 export const renderProviderWithStore = (
   ComponentToRender: React.ReactElement,
-  definedStore: MockStoreEnhanced<RootState> | null = null
+  definedStore: Store<RootState> | null = null
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
 
@@ -43,7 +43,7 @@ export const renderProviderWithStore = (
 };
 
 export const renderComponentWithRouter = (
-  definedStore: MockStoreEnhanced<RootState> | null = null
+  definedStore: Store<RootState> | null = null
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
   return render(

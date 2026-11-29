@@ -80,11 +80,11 @@
   - ✅ api for websockets
   - api for chess AI
   - ✅ frontend client can update via websocket server
-  - resign an online game
-    - server records the game's status and result (in progress, checkmate, stalemate, draw, resigned)
-    - a `resign` socket event, accepted only from a seated player of a game in progress
-    - both players see who won and why; moves after the game ends are rejected
-    - replaces the local-only forfeit flag in online games
+  - ✅ resign an online game
+    - ✅ server records the game's status and result (in progress, checkmate, stalemate, draw, resigned)
+    - ✅ a `resign` socket event, accepted only from a seated player of a game in progress
+    - ✅ both players see who won and why; moves after the game ends are rejected
+    - ✅ replaces the local-only forfeit flag in online games
 - chess match against AI
   - computer does random move
   - computer does simplistic algorithm to determine move

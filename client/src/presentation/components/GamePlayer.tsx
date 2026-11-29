@@ -1,4 +1,3 @@
-import { useTheme } from "@emotion/react";
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { BsFlagFill } from "react-icons/bs";
@@ -14,7 +13,6 @@ import {
   getTurn,
   Player,
   undoMove,
-  updatePlayerForfeit,
 } from "../../state-management/slices/game";
 import { Button } from "../atoms/Button";
 import { Modal } from "./Modal";
@@ -24,7 +22,11 @@ import { UndoButton } from "./UndoButton";
 
 interface GamePlayerProps {
   player: Player;
-  isPlayable: boolean;
+  /** Show the undo button (local untimed games). */
+  canUndo?: boolean;
+  /** Show the resign button; `onResign` runs after the player confirms. */
+  canResign?: boolean;
+  onResign?: () => void;
 }
 
 const PlayerContainer = styled.div`
@@ -46,10 +48,17 @@ const TurnIcon = styled(FaChessKnight)`
   font-size: 1rem;
 `;
 
-const ForfeitFlag = styled(BsFlagFill)`
+const ResignButton = styled.button`
   margin-left: 0.5rem;
-  &:hover {
-    color: black;
+  padding: 0.125rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: ${(props) => props.theme.colors.secondary};
+  vertical-align: middle;
+  &:hover,
+  &:focus-visible {
+    color: ${(props) => props.theme.colors.text};
   }
 `;
 
@@ -63,11 +72,10 @@ const ConfirmationButtons = styled.div`
 `;
 
 export const GamePlayer = (props: GamePlayerProps) => {
-  const { player, isPlayable } = props;
+  const { player, canUndo = false, canResign = false, onResign } = props;
   const { username, eloScore, color: piecesColor } = player;
 
-  const [confirmForfeitModal, setConfirmForfeitModal] = useState(false);
-  const theme = useTheme();
+  const [confirmResign, setConfirmResign] = useState(false);
 
   const dispatch = useAppDispatch();
   const gameTurn = useAppSelector(getTurn);
@@ -81,38 +89,34 @@ export const GamePlayer = (props: GamePlayerProps) => {
 
   const handleUndoClick = () => dispatch(undoMove());
 
-  const handleConfirmedForfeit = () => {
-    dispatch(updatePlayerForfeit(piecesColor));
-    setConfirmForfeitModal(false);
+  const handleConfirmedResign = () => {
+    setConfirmResign(false);
+    onResign?.();
   };
 
   return (
     <PlayerContainer data-testid="player">
-      <Modal
-        isOpen={confirmForfeitModal}
-        handleClose={() => {
-          setConfirmForfeitModal(false);
-        }}
-      >
+      <Modal isOpen={confirmResign} handleClose={() => setConfirmResign(false)}>
         <>
-          <h2>{username}, are you sure you want to forfeit?</h2>
+          <h2>{username}, are you sure you want to resign?</h2>
           <ConfirmationButtons>
-            <Button onClick={() => setConfirmForfeitModal(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleConfirmedForfeit}>I'm sure</Button>
+            <Button onClick={() => setConfirmResign(false)}>Cancel</Button>
+            <Button onClick={handleConfirmedResign}>Resign</Button>
           </ConfirmationButtons>
         </>
       </Modal>
       <PlayerName>
         <h2 data-testid="player-name">
           {username}
-          {isPlayersTurn && isPlayable && (
-            <ForfeitFlag
-              size={"1rem"}
-              color={theme.colors.secondary}
-              onClick={() => setConfirmForfeitModal(true)}
-            />
+          {canResign && (
+            <ResignButton
+              type="button"
+              aria-label={`Resign as ${username}`}
+              title="Resign"
+              onClick={() => setConfirmResign(true)}
+            >
+              <BsFlagFill size="1rem" aria-hidden />
+            </ResignButton>
           )}
           {isPlayerInCheck && !isPlayerCheckMated && (
             <span data-testid="player-check"> - check</span>
@@ -125,7 +129,7 @@ export const GamePlayer = (props: GamePlayerProps) => {
         <span data-testid="player-ranking">Elo: {eloScore}</span>
       </PlayerName>
       <PlayerCapturedPieces piecesColor={piecesColor} />
-      {mode === GameModes.untimed && isPlayable && (
+      {mode === GameModes.untimed && canUndo && (
         <UndoButton
           handleClick={handleUndoClick}
           disabled={shouldDisable}
@@ -144,13 +148,4 @@ export const GamePlayer = (props: GamePlayerProps) => {
       )}
     </PlayerContainer>
   );
-};
-
-GamePlayer.defaultProps = {
-  player: {
-    username: "foo",
-    eloScore: 1,
-    color: "w",
-  },
-  isPlayable: true,
 };

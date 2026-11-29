@@ -1,85 +1,125 @@
 import { screen } from "@testing-library/react";
 import { Chess } from "chess.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  createStoreWithForfeit,
-  createStoreWithGameState,
-} from "../../../test-config/fakeStores";
+  loadFromHistory,
+  syncRemoteGame,
+  startOnlineGame,
+  updatePlayerForfeit,
+} from "../../../state-management/slices/game";
+import { createRealStore } from "../../../test-config/realStore";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
 import { CompletionModal } from "../CompletionModal";
 
+vi.mock("../../../providers/socket", () => ({ socket: { emit: vi.fn() } }));
+
+const historyOf = (...sans: string[]) => {
+  const chess = new Chess();
+  sans.forEach((san) => chess.move(san));
+  return chess.history({ verbose: true });
+};
+
+const renderModal = (store = createRealStore()) => {
+  renderComponentWithStore(
+    <CompletionModal isOpen handleClose={() => {}} />,
+    store,
+  );
+  return store;
+};
+
+// The default local players are foo (white) and bar (black).
 describe("CompletionModal", () => {
-  it("displays check mate when in check mate", () => {
-    const game = new Chess();
-    const history = [
-      {
-        color: "w",
-        piece: "p",
-        from: "g2",
-        to: "g4",
-        san: "g4",
-        flags: "b",
-      },
-      {
-        color: "b",
-        piece: "p",
-        from: "a7",
-        to: "a6",
-        san: "a6",
-        flags: "n",
-      },
-      {
-        color: "w",
-        piece: "p",
-        from: "f2",
-        to: "f3",
-        san: "f3",
-        flags: "n",
-      },
-      {
-        color: "b",
-        piece: "p",
-        from: "e7",
-        to: "e5",
-        san: "e5",
-        flags: "b",
-      },
-      {
-        color: "w",
-        piece: "p",
-        from: "a2",
-        to: "a3",
-        san: "a3",
-        flags: "n",
-      },
-      {
-        color: "b",
-        piece: "q",
-        from: "d8",
-        to: "h4",
-        san: "Qh4#",
-        flags: "n",
-      },
-    ];
+  it("names the winner of a checkmate", () => {
+    const store = createRealStore();
+    store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+    renderModal(store);
 
-    history.forEach((move) => {
-      game.move(move.san);
-    });
-
-    const store = createStoreWithGameState(game);
-
-    renderComponentWithStore(<CompletionModal isOpen={true} />, store);
-
-    const whoLostText = screen.getByTestId("endgame-text");
-    expect(whoLostText).toHaveTextContent("Check mate foo");
+    expect(screen.getByTestId("endgame-text")).toHaveTextContent(
+      "bar wins by checkmate.",
+    );
   });
 
-  it("displays forfeit when someone forfeited", () => {
-    const store = createStoreWithForfeit();
+  it("names who resigned and who won", () => {
+    const store = createRealStore();
+    store.dispatch(updatePlayerForfeit("b"));
+    renderModal(store);
 
-    renderComponentWithStore(<CompletionModal isOpen={true} />, store);
+    expect(screen.getByTestId("endgame-text")).toHaveTextContent(
+      "bar resigned. foo wins.",
+    );
+  });
 
-    const whoQuitText = screen.getByTestId("endgame-text");
-    expect(whoQuitText).toHaveTextContent("foo has forfeited");
+  it("names players by colour on black's screen in an online game", () => {
+    const store = createRealStore();
+    store.dispatch(startOnlineGame("abc"));
+    // Bob plays black, so he is drawn first (bottom of the board).
+    store.dispatch(
+      syncRemoteGame({
+        history: [],
+        whitePlayer: "alice",
+        blackPlayer: "bob",
+        localColor: "b",
+        result: { winner: "w", reason: "checkmate" },
+      }),
+    );
+    renderModal(store);
+
+    expect(screen.getByTestId("endgame-text")).toHaveTextContent(
+      "alice wins by checkmate.",
+    );
+  });
+
+  it("reports a draw without a winner", () => {
+    const store = createRealStore();
+    store.dispatch(startOnlineGame("abc"));
+    store.dispatch(
+      syncRemoteGame({
+        history: [],
+        whitePlayer: "alice",
+        blackPlayer: "bob",
+        localColor: "w",
+        result: { winner: null, reason: "stalemate" },
+      }),
+    );
+    renderModal(store);
+
+    expect(screen.getByTestId("endgame-text")).toHaveTextContent(
+      "Draw by stalemate.",
+    );
+  });
+
+  it("offers a way back to the lobby instead of a local reset online", () => {
+    const store = createRealStore();
+    store.dispatch(startOnlineGame("abc"));
+    store.dispatch(
+      syncRemoteGame({
+        history: [],
+        whitePlayer: "alice",
+        blackPlayer: "bob",
+        localColor: "w",
+        result: { winner: "b", reason: "resignation" },
+      }),
+    );
+    renderModal(store);
+
+    expect(
+      screen.getByRole("button", { name: /back to lobby/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /reset the game/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps reset and new-game options for local games", () => {
+    const store = createRealStore();
+    store.dispatch(updatePlayerForfeit("w"));
+    renderModal(store);
+
+    expect(
+      screen.getByRole("button", { name: /reset the game/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /set up a new game/i }),
+    ).toBeInTheDocument();
   });
 });

@@ -97,7 +97,8 @@ export function parseMakeMove(body: unknown): MakeMoveRequest | null {
   };
 }
 
-export function parseLeaveGame(body: unknown): { gameId: string } | null {
+/** A payload that only names a game: leaveGame and resign. */
+export function parseGameRef(body: unknown): { gameId: string } | null {
   return isObject(body) && isGameId(body.gameId)
     ? { gameId: body.gameId }
     : null;

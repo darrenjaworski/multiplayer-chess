@@ -12,6 +12,7 @@ import {
   addCaptured,
   getGameId,
   getIsEndgame,
+  GameResult,
   getIsOnlineGame,
   startOnlineGame,
   syncRemoteGame,
@@ -24,6 +25,7 @@ export const SocketEvents = {
   joinGame: "joinGame",
   leaveGame: "leaveGame",
   makeMove: "makeMove",
+  resign: "resign",
   gameEvent: "gameEvent",
   playerAssigned: "playerAssigned",
   invalidMove: "invalidMove",
@@ -45,6 +47,8 @@ export interface ServerGameState {
   history: Move[];
   whitePlayer?: string;
   blackPlayer?: string;
+  /** Present once the game is over. */
+  result?: GameResult;
 }
 
 interface GameSocketState {
@@ -126,6 +130,15 @@ export const playMove =
     return move;
   };
 
+/** Resigns this player's online game; the server records the result. */
+export const resignGame =
+  (): ThunkAction<void, RootState, unknown, UnknownAction> =>
+  (_dispatch, getState) => {
+    const state = getState();
+    if (!getIsOnlineGame(state)) return;
+    socket.emit(SocketEvents.resign, { gameId: getGameId(state) });
+  };
+
 /** Applies a server broadcast, seating players relative to this client. */
 export const receiveGameState = createAsyncThunk(
   "gameSocket/receiveGameState",
@@ -137,6 +150,7 @@ export const receiveGameState = createAsyncThunk(
         history: payload.history,
         whitePlayer: payload.whitePlayer,
         blackPlayer: payload.blackPlayer,
+        result: payload.result,
         localColor: getLocalColor(state) ?? null,
       }),
     );

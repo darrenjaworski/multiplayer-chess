@@ -6,6 +6,7 @@ import {
   assignedColor,
   playMove,
   receiveGameState,
+  resignGame,
   sendMove,
 } from "../gameSockets";
 
@@ -95,6 +96,45 @@ describe("gameSockets slice", () => {
       store.dispatch(playMove({ from: "e2", to: "e5" }));
 
       expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("resignGame", () => {
+    it("tells the server this player resigns", () => {
+      const store = createRealStore();
+      store.dispatch(startOnlineGame("abc"));
+
+      store.dispatch(resignGame());
+
+      expect(emit).toHaveBeenCalledWith("resign", { gameId: "abc" });
+    });
+
+    it("does nothing for local games", () => {
+      const store = createRealStore();
+      store.dispatch(resignGame());
+      expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("receiveGameState with a result", () => {
+    it("stores the result the server sends", () => {
+      const store = createRealStore();
+      store.dispatch(startOnlineGame("abc"));
+      store.dispatch(
+        receiveGameState({
+          gameId: "abc",
+          fen: "",
+          history: [],
+          whitePlayer: "alice",
+          blackPlayer: "bob",
+          result: { winner: "b", reason: "checkmate" },
+        }),
+      );
+
+      expect(store.getState().game.result).toEqual({
+        winner: "b",
+        reason: "checkmate",
+      });
     });
   });
 

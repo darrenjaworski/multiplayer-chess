@@ -45,6 +45,18 @@ export enum GameTypes {
   observer,
 }
 
+/** How a game ended. `winner` is null for draws. Mirrors the server's GameResult. */
+export interface GameResult {
+  winner: Color | null;
+  reason: "checkmate" | "stalemate" | "draw" | "resignation";
+}
+
+/** A finished game's outcome, including local-only timeouts. */
+export interface GameOutcome {
+  winner: Color | null;
+  reason: GameResult["reason"] | "timeout";
+}
+
 export interface GameState {
   id: string;
   fen: string;
@@ -57,6 +69,8 @@ export interface GameState {
   type: GameTypes;
   playerTimeout: boolean;
   playerForfeit: Color | null;
+  /** The server's result for an online game; null while in progress. */
+  result: GameResult | null;
 }
 
 export const initialState: GameState = {
@@ -75,6 +89,7 @@ export const initialState: GameState = {
   type: GameTypes.humanVsHumanLocal,
   playerTimeout: false,
   playerForfeit: null,
+  result: null,
 };
 
 export interface UpdateGamePayload {
@@ -90,6 +105,7 @@ export interface SyncRemoteGamePayload {
   blackPlayer?: string;
   /** The seat this client holds, or null when spectating. */
   localColor: Color | null;
+  result?: GameResult;
 }
 
 const capturedFromHistory = (history: Move[]): Piece[] =>
@@ -198,13 +214,15 @@ export const GameSlice = createSlice({
       state.captured = capturedFromHistory(state.history);
     },
     syncRemoteGame: (state, action: PayloadAction<SyncRemoteGamePayload>) => {
-      const { history, whitePlayer, blackPlayer, localColor } = action.payload;
+      const { history, whitePlayer, blackPlayer, localColor, result } =
+        action.payload;
       const game = replay(history);
 
       state.fen = game.fen();
       state.turn = game.turn();
       state.history = plainHistory(game);
       state.captured = capturedFromHistory(state.history);
+      state.result = result ?? null;
 
       // players[0] is drawn at the bottom of the board.
       const white = remotePlayer("w", whitePlayer, localColor);
@@ -333,7 +351,8 @@ export const getIsEndgame = (state: RootState) => {
   return (
     game.isGameOver() ||
     state.game.playerTimeout ||
-    state.game.playerForfeit !== null
+    state.game.playerForfeit !== null ||
+    state.game.result !== null
   );
 };
 
@@ -356,6 +375,36 @@ export const getCaptured = (color: Color | undefined = undefined) =>
       return captured;
     },
   );
+
+const opponent = (color: Color): Color => (color === "w" ? "b" : "w");
+
+/**
+ * Who won and why, or null while the game is in progress. Online games use
+ * the server's result; local games derive it from the board, a forfeit
+ * (shown as a resignation) or a timeout of the player on the clock.
+ */
+export const getGameOutcome = createSelector(
+  (state: RootState) => state.game.fen,
+  (state: RootState) => state.game.result,
+  (state: RootState) => state.game.playerForfeit,
+  (state: RootState) => state.game.playerTimeout,
+  (fen, result, playerForfeit, playerTimeout): GameOutcome | null => {
+    if (result) return result;
+    if (playerForfeit) {
+      return { winner: opponent(playerForfeit), reason: "resignation" };
+    }
+    const game = new Chess(fen);
+    if (playerTimeout) {
+      return { winner: opponent(game.turn()), reason: "timeout" };
+    }
+    if (game.isCheckmate()) {
+      return { winner: opponent(game.turn()), reason: "checkmate" };
+    }
+    if (game.isStalemate()) return { winner: null, reason: "stalemate" };
+    if (game.isDraw()) return { winner: null, reason: "draw" };
+    return null;
+  },
+);
 
 // Memoized selector for end game result
 export const getEndGameResult = createSelector(

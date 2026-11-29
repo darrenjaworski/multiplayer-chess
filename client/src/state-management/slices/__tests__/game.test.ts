@@ -4,6 +4,7 @@ import { createRealStore } from "../../../test-config/realStore";
 import {
   GameTypes,
   PlayerType,
+  getGameOutcome,
   getIsEndgame,
   loadFromHistory,
   startOnlineGame,
@@ -48,6 +49,72 @@ describe("game slice", () => {
       const store = createRealStore();
       store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
       expect(getIsEndgame(store.getState())).toBe(true);
+    });
+  });
+
+  describe("getGameOutcome", () => {
+    it("is null while the game is in progress", () => {
+      const store = createRealStore();
+      expect(getGameOutcome(store.getState())).toBeNull();
+    });
+
+    it("names the mating side as the winner of a checkmate", () => {
+      const store = createRealStore();
+      store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+      expect(getGameOutcome(store.getState())).toEqual({
+        winner: "b",
+        reason: "checkmate",
+      });
+    });
+
+    it("treats a local forfeit as a resignation by that colour", () => {
+      const store = createRealStore();
+      store.dispatch(updatePlayerForfeit("b"));
+      expect(getGameOutcome(store.getState())).toEqual({
+        winner: "w",
+        reason: "resignation",
+      });
+    });
+
+    it("gives a timeout to the player who was not on the clock", () => {
+      const store = createRealStore();
+      store.dispatch(updatePlayerTimeout(true)); // white to move ran out
+      expect(getGameOutcome(store.getState())).toEqual({
+        winner: "b",
+        reason: "timeout",
+      });
+    });
+
+    it("uses the server's result for online games", () => {
+      const store = createRealStore();
+      store.dispatch(
+        syncRemoteGame({
+          history: [],
+          whitePlayer: "alice",
+          blackPlayer: "bob",
+          localColor: "b",
+          result: { winner: "w", reason: "resignation" },
+        }),
+      );
+
+      expect(getIsEndgame(store.getState())).toBe(true);
+      expect(getGameOutcome(store.getState())).toEqual({
+        winner: "w",
+        reason: "resignation",
+      });
+    });
+
+    it("clears the server's result when a new online game starts", () => {
+      const store = createRealStore();
+      store.dispatch(
+        syncRemoteGame({
+          history: [],
+          localColor: "w",
+          result: { winner: null, reason: "stalemate" },
+        }),
+      );
+      store.dispatch(startOnlineGame("next"));
+      expect(getGameOutcome(store.getState())).toBeNull();
     });
   });
 

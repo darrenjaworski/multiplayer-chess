@@ -14,12 +14,12 @@ import { Model } from 'mongoose';
 import { Server, Socket } from 'socket.io';
 import { Game, GameDocument } from '../schemas/game.schema';
 import { activeGameExpiry } from './game-lifetime';
-import { toState } from './game-state';
+import { GameResult, toState } from './game-state';
 import { SeatsService } from './seats.service';
 import {
   MakeMoveRequest,
+  parseGameRef,
   parseJoinGame,
-  parseLeaveGame,
   parseMakeMove,
 } from './validation';
 
@@ -43,6 +43,18 @@ export enum ClientEvents {
   JOIN_GAME = 'joinGame',
   LEAVE_GAME = 'leaveGame',
   MAKE_MOVE = 'makeMove',
+  RESIGN = 'resign',
+}
+
+/** The game's result after a move, or null if play continues. */
+function resultOf(chess: Chess): GameResult | null {
+  if (chess.isCheckmate()) {
+    // The side to move has been mated, so the other side won.
+    return { winner: chess.turn() === 'w' ? 'b' : 'w', reason: 'checkmate' };
+  }
+  if (chess.isStalemate()) return { winner: null, reason: 'stalemate' };
+  if (chess.isDraw()) return { winner: null, reason: 'draw' };
+  return null;
 }
 
 @WebSocketGateway({ cors: true })
@@ -107,7 +119,7 @@ export class Gateway
 
   @SubscribeMessage(ClientEvents.LEAVE_GAME)
   onLeaveGame(@MessageBody() body: unknown, @ConnectedSocket() client: Socket) {
-    const request = parseLeaveGame(body);
+    const request = parseGameRef(body);
     if (!request) return this.rejectRequest(client, ClientEvents.LEAVE_GAME);
     client.leave(request.gameId);
     this.releaseSeat(client.id);
@@ -132,6 +144,10 @@ export class Gateway
       return this.rejectMove(client, request, 'game not found');
     }
 
+    if (game.result) {
+      return this.rejectMove(client, request, 'game is over', game);
+    }
+
     const chess = new Chess(game.fen);
     if (chess.turn() !== seat.color) {
       return this.rejectMove(client, request, 'not your turn', game);
@@ -150,8 +166,48 @@ export class Gateway
     game.fen = chess.fen();
     game.history = [...game.history, result];
     game.expiresAt = activeGameExpiry();
+    const outcome = resultOf(chess);
+    if (outcome) game.result = outcome;
     await game.save();
 
+    this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));
+  }
+
+  /** A seated player concedes; the opponent wins. */
+  @SubscribeMessage(ClientEvents.RESIGN)
+  async onResign(
+    @MessageBody() body: unknown,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const request = parseGameRef(body);
+    if (!request) return this.rejectRequest(client, ClientEvents.RESIGN);
+    const { gameId } = request;
+
+    const seat = this.seats.seatOf(client.id);
+    if (!seat || seat.gameId !== gameId || !seat.color) {
+      return this.rejectRequest(
+        client,
+        ClientEvents.RESIGN,
+        'not a player in this game',
+      );
+    }
+
+    const game = await this.gameModel.findOne({ gameId });
+    if (!game) {
+      return this.rejectRequest(client, ClientEvents.RESIGN, 'game not found');
+    }
+    if (game.result) {
+      return this.rejectRequest(client, ClientEvents.RESIGN, 'game is over');
+    }
+    if (!game.whitePlayer || !game.blackPlayer) {
+      return this.rejectRequest(client, ClientEvents.RESIGN, 'no opponent yet');
+    }
+
+    game.result = {
+      winner: seat.color === 'w' ? 'b' : 'w',
+      reason: 'resignation',
+    };
+    await game.save();
     this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));
   }
 
@@ -160,8 +216,11 @@ export class Gateway
     if (seat?.color) this.server.emit(ServerEvents.OPEN_GAMES_CHANGED);
   }
 
-  private rejectRequest(client: Socket, event: ClientEvents) {
-    client.emit(ServerEvents.INVALID_REQUEST, { event });
+  private rejectRequest(client: Socket, event: ClientEvents, reason?: string) {
+    client.emit(ServerEvents.INVALID_REQUEST, {
+      event,
+      ...(reason ? { reason } : {}),
+    });
   }
 
   private rejectMove(

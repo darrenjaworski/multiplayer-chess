@@ -11,10 +11,18 @@ export interface GameSummary {
   blackPlayer?: string;
 }
 
+/** How a finished game ended. `winner` is null for draws. */
+export interface GameResult {
+  winner: 'w' | 'b' | null;
+  reason: 'checkmate' | 'stalemate' | 'draw' | 'resignation';
+}
+
 /** Full game state. Returned by GET /games/:id and broadcast as gameEvent. */
 export interface GameState extends GameSummary {
   fen: string;
   history: Move[];
+  /** Present once the game is over. */
+  result?: GameResult;
 }
 
 export const toSummary = (game: GameSummary): GameSummary => ({
@@ -29,4 +37,5 @@ export const toState = (game: Game): GameState => ({
   history: game.history,
   whitePlayer: game.whitePlayer,
   blackPlayer: game.blackPlayer,
+  ...(game.result ? { result: game.result } : {}),
 });
