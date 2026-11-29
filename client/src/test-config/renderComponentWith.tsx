@@ -3,7 +3,7 @@ import { render, RenderResult } from "@testing-library/react";
 import React from "react";
 import { Provider } from "react-redux";
 import { BrowserRouter, Route, RouterProvider, Routes } from "react-router-dom";
-import type { Store } from "redux";
+import type { Store } from "@reduxjs/toolkit";
 import { ButtonProps } from "../presentation/atoms/Button";
 import { router } from "../presentation/routing/Routing";
 import { AvailableThemes } from "../presentation/theme/@types/Theme";

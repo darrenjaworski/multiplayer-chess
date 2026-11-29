@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { Player, undoMove } from "../../../state-management/slices/game";
+import { Player } from "../../../state-management/slices/game";
 import {
   createStoreWithBlackTurn,
   createStoreWithGameState,
@@ -37,43 +37,46 @@ describe("GamePlayer", () => {
     expect(playerName).not.toBeInTheDocument();
   });
 
-  it("should trigger an undo move when available", () => {
+  it("undoes the last move when the player has just moved", async () => {
     const player = {
       username: "darrenjaws",
       eloScore: 10,
       color: "w",
     } as Player;
+    // White just played Rxh2, so it is black's turn and white may undo.
+    const store = createStoreWithHistory();
+    const movesBefore = store.getState().game.history.length;
 
-    const storeWithHistory = createStoreWithHistory();
+    renderComponentWithStore(<GamePlayer player={player} canUndo />, store);
+    const undo = screen.getByTestId("w-undo");
+    expect(undo).toBeEnabled();
+    await userEvent.click(undo);
 
-    renderComponentWithStore(<GamePlayer player={player} />, storeWithHistory);
-
-    const playerUndo = screen.queryByTestId(`${player.color}-undo`);
-    // If the undo button is rendered, test its state and click
-    if (playerUndo) {
-      expect(playerUndo).not.toHaveAttribute("disabled");
-      userEvent.click(playerUndo);
-      expect(storeWithHistory.getActions()).toEqual([undoMove()]);
-    } else {
-      // If not rendered, test passes (button not available)
-      expect(playerUndo).not.toBeInTheDocument();
-    }
+    expect(store.getState().game.history).toHaveLength(movesBefore - 1);
+    expect(store.getState().game.turn).toBe("w");
   });
 
-  it("undo is disabled when it is players turn", () => {
+  it("disables undo on the player's own turn", () => {
     const player = {
       username: "darrenjaws",
       eloScore: 10,
       color: "b",
     } as Player;
-    const blacksTurnStore = createStoreWithBlackTurn();
-    renderComponentWithStore(<GamePlayer player={player} />, blacksTurnStore);
-    const playerUndo = screen.queryByTestId(`${player.color}-undo`);
-    if (playerUndo) {
-      expect(playerUndo).toHaveAttribute("disabled");
-    } else {
-      expect(playerUndo).not.toBeInTheDocument();
-    }
+    renderComponentWithStore(
+      <GamePlayer player={player} canUndo />,
+      createStoreWithBlackTurn(),
+    );
+
+    expect(screen.getByTestId("b-undo")).toBeDisabled();
+  });
+
+  it("hides undo when it isn't allowed", () => {
+    const player = { username: "x", eloScore: 1, color: "w" } as Player;
+    renderComponentWithStore(
+      <GamePlayer player={player} />,
+      createStoreWithHistory(),
+    );
+    expect(screen.queryByTestId("w-undo")).not.toBeInTheDocument();
   });
 
   it("displays check mate when in check mate", () => {

@@ -1,8 +1,5 @@
 import { Chess, Move, Piece } from "chess.js";
-import createMockStore, {
-  MockStoreCreator,
-  MockStoreEnhanced,
-} from "redux-mock-store";
+import { configureStore } from "@reduxjs/toolkit";
 import {
   initialState as initialGameState,
   Player,
@@ -10,28 +7,18 @@ import {
 import { initialState as initialGameSocketsState } from "../state-management/slices/gameSockets";
 import { initialState as initialSettingsState } from "../state-management/slices/settings";
 import { initialState as initialThemeState } from "../state-management/slices/theme";
-import type { AppDispatch, RootState } from "../state-management/store";
+import { appReducer } from "../state-management/appReducer";
+import type { RootState } from "../state-management/store";
 
-const initialApiState = {
-  queries: {},
-  mutations: {},
-  provided: {},
-  subscriptions: {},
-  config: {
-    online: true,
-    focused: true,
-    middlewareRegistered: false,
-    refetchOnFocus: false,
-    refetchOnReconnect: false,
-    refetchOnMountOrArgChange: false,
-    keepUnusedDataFor: 60,
-    reducerPath: "api",
-  },
-};
+/**
+ * Real stores preloaded with a position. Reducers run, so tests can assert on
+ * the resulting state rather than on the actions that were dispatched.
+ */
+const realStore = (preloadedState: RootState) =>
+  configureStore({ reducer: appReducer, preloadedState });
 
-export type FakeStore = MockStoreEnhanced<RootState, AppDispatch>;
+export type FakeStore = ReturnType<typeof realStore>;
 
-const mockStore: MockStoreCreator<RootState, AppDispatch> = createMockStore([]);
 export const initialRootState: RootState = {
   game: {
     ...initialGameState,
@@ -45,16 +32,14 @@ export const initialRootState: RootState = {
   gameSockets: {
     ...initialGameSocketsState,
   },
-  // @ts-ignore
-  api: { ...initialApiState },
 };
 
 export function createDefaultStore() {
-  return mockStore({ ...initialRootState });
+  return realStore({ ...initialRootState });
 }
 
 export function createStoreWithBlackTurn() {
-  return mockStore({
+  return realStore({
     ...initialRootState,
     game: {
       ...initialRootState.game,
@@ -64,7 +49,7 @@ export function createStoreWithBlackTurn() {
 }
 
 export function createStoreWithCapturedPieces(captured: Piece[]) {
-  return mockStore({
+  return realStore({
     ...initialRootState,
     game: {
       ...initialRootState.game,
@@ -74,7 +59,7 @@ export function createStoreWithCapturedPieces(captured: Piece[]) {
 }
 
 export function createStoreWithHistory() {
-  return mockStore({
+  return realStore({
     ...initialRootState,
     game: {
       ...initialRootState.game,
@@ -204,109 +189,6 @@ export function createStoreWithHistory() {
   });
 }
 
-export function createStoreWithPawnToPromote() {
-  return mockStore({
-    ...initialRootState,
-    game: {
-      ...initialGameState,
-      mode: initialGameState.mode,
-      players: [...initialGameState.players],
-      playerClockHistory: [],
-      fen: "rnbqkbn1/pppppppP/2r5/8/7P/8/PPPPPP2/RNBQKBNR w KQq - 1 6",
-      turn: "w",
-      captured: [
-        {
-          color: "b",
-          type: "p",
-        },
-      ],
-      history: [
-        {
-          color: "w",
-          piece: "p",
-          from: "h2",
-          to: "h4",
-          san: "h4",
-          flags: "b",
-        } as any,
-        {
-          color: "b",
-          piece: "p",
-          from: "h7",
-          to: "h5",
-          san: "h5",
-          flags: "b",
-        } as any,
-        {
-          color: "w",
-          piece: "p",
-          from: "g2",
-          to: "g4",
-          san: "g4",
-          flags: "b",
-        } as any,
-        {
-          color: "b",
-          piece: "r",
-          from: "h8",
-          to: "h6",
-          san: "Rh6",
-          flags: "n",
-        } as any,
-        {
-          color: "w",
-          piece: "p",
-          from: "g4",
-          to: "h5",
-          san: "gxh5",
-          flags: "c",
-          captured: "p",
-        } as any,
-        {
-          color: "b",
-          piece: "r",
-          from: "h6",
-          to: "a6",
-          san: "Ra6",
-          flags: "n",
-        } as any,
-        {
-          color: "w",
-          piece: "p",
-          from: "h5",
-          to: "h6",
-          san: "h6",
-          flags: "n",
-        } as any,
-        {
-          color: "b",
-          piece: "r",
-          from: "a6",
-          to: "b6",
-          san: "Rb6",
-          flags: "n",
-        } as any,
-        {
-          color: "w",
-          piece: "p",
-          from: "h6",
-          to: "h7",
-          san: "h7",
-          flags: "n",
-        } as any,
-        {
-          color: "b",
-          piece: "r",
-          from: "b6",
-          to: "c6",
-          san: "Rc6",
-          flags: "n",
-        } as any,
-      ],
-    },
-  });
-}
-
 export function createStoreWithGameState(gameState: Chess) {
   const gameHistory = gameState.history({ verbose: true }) as Move[];
   const captured = gameHistory.reduce(
@@ -323,7 +205,7 @@ export function createStoreWithGameState(gameState: Chess) {
     []
   );
 
-  return mockStore({
+  return realStore({
     ...initialRootState,
     game: {
       ...initialGameState,
@@ -338,18 +220,8 @@ export function createStoreWithGameState(gameState: Chess) {
   });
 }
 
-export function createStoreWithForfeit() {
-  return mockStore({
-    ...initialRootState,
-    game: {
-      ...initialGameState,
-      playerForfeit: "b",
-    },
-  });
-}
-
 export function createStoreWithPlayers(players: Player[]) {
-  return mockStore({
+  return realStore({
     ...initialRootState,
     game: {
       ...initialGameState,
