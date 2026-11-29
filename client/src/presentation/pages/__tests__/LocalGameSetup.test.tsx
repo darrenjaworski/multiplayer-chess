@@ -39,7 +39,8 @@ describe("LocalGameSetup", () => {
 
     const startButton = screen.getByRole("button", { name: /start game/i });
     const buttonStyle = window.getComputedStyle(startButton);
-    expect(buttonStyle.padding).toMatch(/0.75.*1/);
+    // 0.75rem 1rem, resolved to pixels as browsers (and jsdom 31+) report it
+    expect(buttonStyle.padding).toBe("12px 16px");
     expect(buttonStyle.border).toMatch(/solid/);
   });
 

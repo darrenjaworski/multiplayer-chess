@@ -2,7 +2,7 @@ import { ThemeProvider } from "@emotion/react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
-import { MemoryRouter, useLocation, useRoutes } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { createRealStore } from "../../../test-config/realStore";
 import { theme } from "../../theme/theme";
@@ -20,31 +20,17 @@ vi.mock("../../../api/games", () => ({
   createGame: vi.fn(),
 }));
 
-// useRoutes inside a MemoryRouter renders the same route table without the
-// data router, whose navigation builds Requests that jsdom's AbortSignal breaks.
-const App = () => {
-  const element = useRoutes(routes);
-  const location = useLocation();
-  return (
-    <>
-      <output data-testid="pathname">{location.pathname}</output>
-      {element}
-    </>
-  );
-};
-
-const renderAt = (path: string) =>
+const renderAt = (path: string) => {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <Provider store={createRealStore()}>
       <ThemeProvider theme={theme.dark}>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
+        <RouterProvider router={router} />
       </ThemeProvider>
-    </Provider>
+    </Provider>,
   );
-
-const pathname = () => screen.getByTestId("pathname").textContent;
+  return router;
+};
 
 describe("routes", () => {
   it("has exactly the start, local, games, game and not-found routes", () => {
@@ -59,23 +45,23 @@ describe("routes", () => {
   });
 
   it("goes from the start page to local play", async () => {
-    renderAt("/");
+    const router = renderAt("/");
     await userEvent.click(
       screen.getByRole("button", { name: /play locally/i }),
     );
     expect(
-      await screen.findByLabelText(/white player name/i)
+      await screen.findByLabelText(/white player name/i),
     ).toBeInTheDocument();
-    expect(pathname()).toBe("/local");
+    expect(router.state.location.pathname).toBe("/local");
   });
 
   it("goes from the start page to online play", async () => {
-    renderAt("/");
+    const router = renderAt("/");
     await userEvent.click(screen.getByRole("button", { name: /play online/i }));
     expect(
-      await screen.findByRole("heading", { name: /open games/i })
+      await screen.findByRole("heading", { name: /open games/i }),
     ).toBeVisible();
-    expect(pathname()).toBe("/games");
+    expect(router.state.location.pathname).toBe("/games");
   });
 
   it("does not offer computer play until it exists", () => {
