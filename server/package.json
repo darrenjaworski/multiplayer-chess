@@ -28,7 +28,7 @@
     "@nestjs/platform-express": "^9.0.0",
     "@nestjs/platform-socket.io": "^9.3.10",
     "@nestjs/websockets": "^9.3.10",
-    "chess.js": "^1.0.0-beta.4",
+    "chess.js": "^1.4.0",
     "mongoose": "^7.0.2",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.2.0",

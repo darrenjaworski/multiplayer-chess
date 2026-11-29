@@ -82,6 +82,41 @@ export interface UpdateGamePayload {
   move: Move;
 }
 
+export const WAITING_FOR_OPPONENT = "waiting for opponent…";
+
+export interface SyncRemoteGamePayload {
+  history: Move[];
+  whitePlayer?: string;
+  blackPlayer?: string;
+  /** The seat this client holds, or null when spectating. */
+  localColor: Color | null;
+}
+
+const capturedFromHistory = (history: Move[]): Piece[] =>
+  history
+    .filter((move) => move.captured)
+    .map((move) => ({
+      color: move.color === "w" ? "b" : "w",
+      type: move.captured!,
+    }));
+
+const replay = (history: Move[]) => {
+  const game = new Chess();
+  history.forEach((move) => game.move(move.san));
+  return game;
+};
+
+const remotePlayer = (
+  color: Color,
+  username: string | undefined,
+  localColor: Color | null,
+): Player => ({
+  username: username || WAITING_FOR_OPPONENT,
+  eloScore: 0,
+  color,
+  type: color === localColor ? PlayerType.humanLocal : PlayerType.humanRemote,
+});
+
 export const GameSlice = createSlice({
   name: "game",
   initialState,
@@ -103,7 +138,7 @@ export const GameSlice = createSlice({
       const searchPiece = action.payload;
       const firstMatchIndex = [...state.captured].findIndex(
         (piece) =>
-          piece.color === searchPiece.color && piece.type === searchPiece.type
+          piece.color === searchPiece.color && piece.type === searchPiece.type,
       );
       state.captured = [
         ...state.captured.slice(0, firstMatchIndex),
@@ -119,14 +154,39 @@ export const GameSlice = createSlice({
       state.history = game.history({ verbose: true });
     },
     loadFromHistory: (state, action: PayloadAction<Move[]>) => {
-      const game = new Chess();
-      [...action.payload].forEach((move) => {
-        game.move(move.san);
-      });
+      const game = replay(action.payload);
 
       state.fen = game.fen();
       state.turn = game.turn();
       state.history = game.history({ verbose: true });
+      state.captured = capturedFromHistory(state.history);
+    },
+    syncRemoteGame: (state, action: PayloadAction<SyncRemoteGamePayload>) => {
+      const { history, whitePlayer, blackPlayer, localColor } = action.payload;
+      const game = replay(history);
+
+      state.fen = game.fen();
+      state.turn = game.turn();
+      state.history = game.history({ verbose: true });
+      state.captured = capturedFromHistory(state.history);
+
+      // players[0] is drawn at the bottom of the board.
+      const white = remotePlayer("w", whitePlayer, localColor);
+      const black = remotePlayer("b", blackPlayer, localColor);
+      state.players = localColor === "b" ? [black, white] : [white, black];
+    },
+    startOnlineGame: (_state, action: PayloadAction<string>) => ({
+      ...initialState,
+      id: action.payload,
+      type: GameTypes.humanVsHumanRemote,
+      // Nobody may move until the server assigns this client a seat.
+      players: [
+        remotePlayer("w", undefined, null),
+        remotePlayer("b", undefined, null),
+      ],
+    }),
+    updateGameType: (state, action: PayloadAction<GameTypes>) => {
+      state.type = action.payload;
     },
     undoMove: (state, _action: PayloadAction<void>) => {
       const game = new Chess();
@@ -141,7 +201,8 @@ export const GameSlice = createSlice({
         const searchPiece = { color: capturedColor, type: capturedPiece };
         const firstMatchIndex = [...state.captured].findIndex(
           (piece) =>
-            piece.color === searchPiece.color && piece.type === searchPiece.type
+            piece.color === searchPiece.color &&
+            piece.type === searchPiece.type,
         );
         state.captured = [
           ...state.captured.slice(0, firstMatchIndex),
@@ -161,7 +222,7 @@ export const GameSlice = createSlice({
       const previousTurn = state.turn === "w" ? "b" : "w";
 
       const playerClockHistory = fullClockHistory.filter(
-        (moveElapsed) => moveElapsed.history.color === previousTurn
+        (moveElapsed) => moveElapsed.history.color === previousTurn,
       );
 
       const latestClockHistory = playerClockHistory.slice(-1)[0];
@@ -209,6 +270,9 @@ export const {
   removeCaptured,
   loadFromPGN,
   loadFromHistory,
+  syncRemoteGame,
+  startOnlineGame,
+  updateGameType,
   undoMove,
   updatePlayerClock,
   updatePlayers,
@@ -252,7 +316,7 @@ export const getCaptured = (color: Color | undefined = undefined) =>
         return captured.filter((piece: Piece) => piece.color === color);
       }
       return captured;
-    }
+    },
   );
 
 // Memoized selector for end game result
@@ -269,7 +333,7 @@ export const getEndGameResult = createSelector(
       isForfeit: playerForfeit !== null,
       isPlayerTimeout: playerTimeout,
     };
-  }
+  },
 );
 
 export const getPlayers = (state: RootState) => {
@@ -288,11 +352,15 @@ export const getGameType = (state: RootState) => {
   return state.game.type;
 };
 
+export const getIsOnlineGame = (state: RootState) =>
+  state.game.type === GameTypes.humanVsHumanRemote ||
+  state.game.type === GameTypes.observer;
+
 export const getPlayerInTurn = createSelector(
   [getTurn, (state: RootState) => state],
   (turn, state) => {
     return state.game.players.find((player) => player.color === turn);
-  }
+  },
 );
 
 // Memoized selector for color in check
@@ -303,7 +371,7 @@ export const getIsColorInCheck = (color: Color) =>
       const game = new Chess(fen);
       if (color === game.turn()) return game.inCheck();
       return false;
-    }
+    },
   );
 
 // Memoized selector for color in checkmate
@@ -315,5 +383,5 @@ export const getIsColorInCheckMate = (color: Color) =>
       if (!game.isGameOver()) return false;
       if (color === game.turn()) return game.isCheckmate();
       return false;
-    }
+    },
   );

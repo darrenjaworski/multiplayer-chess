@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { socket } from "../providers/socket";
 import { useAppSelector } from "../state-management/hooks";
-import { GameTypes, getGameType } from "../state-management/slices/game";
+import { getIsOnlineGame } from "../state-management/slices/game";
+import { SocketEvents } from "../state-management/slices/gameSockets";
 
 interface JoinGameOptions {
   gameId: string;
@@ -9,22 +10,33 @@ interface JoinGameOptions {
   preferredColor?: "white" | "black";
 }
 
-// TODO prevent multiple join game calls
+/**
+ * Joins the online game's room for as long as the component is mounted, and
+ * rejoins after a reconnect. The server gives a returning name its seat back.
+ */
 export function useJoinGame({
   gameId,
   playerName,
   preferredColor,
 }: JoinGameOptions) {
-  const gameType = useAppSelector(getGameType);
+  const isOnline = useAppSelector(getIsOnlineGame);
+
   useEffect(() => {
-    if (gameType !== GameTypes.humanVsHumanLocal) {
-      socket.emit("joinGame", { gameId, playerName, preferredColor });
-      return () => {
-        socket.emit("leaveGame", { gameId });
-      };
-    }
-    // For local games, do nothing
-    return () => {};
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId, playerName, preferredColor, gameType]);
+    if (!isOnline) return;
+
+    const join = () =>
+      socket.emit(SocketEvents.joinGame, {
+        gameId,
+        playerName,
+        preferredColor,
+      });
+
+    join();
+    socket.on("connect", join);
+
+    return () => {
+      socket.off("connect", join);
+      socket.emit(SocketEvents.leaveGame, { gameId });
+    };
+  }, [gameId, playerName, preferredColor, isOnline]);
 }

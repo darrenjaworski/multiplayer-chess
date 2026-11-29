@@ -1,19 +1,17 @@
-import { Chess, Move, Piece, PieceSymbol, Square } from "chess.js";
+import { Chess, Move, PieceSymbol, Square } from "chess.js";
 import { useEffect, useState } from "react";
 import { Chessboard as ReactChessboard } from "react-chessboard";
 import useSound from "use-sound";
-import { useSocket } from "../../providers/SocketIOProvider";
 import { useAppDispatch, useAppSelector } from "../../state-management/hooks";
 import {
   GameTypes,
   PlayerType,
-  addCaptured,
   getFEN,
   getGameType,
   getIsEndgame,
   getPlayerInTurn,
 } from "../../state-management/slices/game";
-import { sendGameUpdate } from "../../state-management/slices/gameSockets";
+import { playMove } from "../../state-management/slices/gameSockets";
 import { getShouldPlaySounds } from "../../state-management/slices/settings";
 import { movePieceSound, pieceCaptureSound } from "../soundEffects";
 import { useBoardTheme } from "../theme/theme";
@@ -48,14 +46,13 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
   const [playPieceCapture] = useSound(pieceCaptureSound);
   const playerInTurn = useAppSelector(getPlayerInTurn);
   const gameType = useAppSelector(getGameType);
-  const socket = useSocket();
 
   const disableMoves =
     playerInTurn?.type !== PlayerType.humanLocal ||
     gameType === GameTypes.observer;
 
   const [promotionFromTo, setPromotionFromTo] = useState<PromotionFromTo>(
-    initialPromotionFromTo
+    initialPromotionFromTo,
   );
   const [isPromotionModalOpen, setPromotionModalOpen] = useState(false);
   const [validMoveStyles, setValidMoveStyles] = useState<
@@ -89,7 +86,7 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
     const hintStyles = moves.reduce(
       (
         validMoves: Partial<Record<Square, Record<string, string | number>>>,
-        move: MoveTo
+        move: MoveTo,
       ) => {
         const moveToPiece = localGame.get(move.to);
         const squarePiece = localGame.get(square);
@@ -103,7 +100,7 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
         };
         return validMoves;
       },
-      initialHintStyles
+      initialHintStyles,
     );
     setValidMoveStyles(hintStyles);
   };
@@ -113,7 +110,7 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
   const handlePieceDrop = (
     sourceSquare: Square,
     targetSquare: Square,
-    _piece: string
+    _piece: string,
   ): boolean => {
     if (disableMoves) return false;
     const localGame = new Chess(gameFEN);
@@ -134,30 +131,22 @@ export const Chessboard = (props: ChessboardPropsLocal) => {
     sourceSquare: Square,
     targetSquare: Square,
     promotion: PieceSymbol | null = null,
-    playSound: boolean = true
+    playSound: boolean = true,
   ): boolean => {
-    const localGame = new Chess(gameFEN);
-    const moveAttempt = { from: sourceSquare, to: targetSquare } as Move;
-    if (promotion) moveAttempt.promotion = promotion;
-    const didMove = localGame.move(moveAttempt);
-    if (!didMove) return false;
-    if (didMove?.captured) {
-      const capturedPiece: Piece = {
-        color: didMove.color === "w" ? "b" : "w",
-        type: didMove.captured,
-      };
-      dispatch(addCaptured(capturedPiece));
-      if (shouldPlaySounds) {
-        playPieceCapture();
-      }
+    const move = dispatch(
+      playMove({
+        from: sourceSquare,
+        to: targetSquare,
+        ...(promotion ? { promotion } : {}),
+      }),
+    );
+    if (!move) return false;
+    if (shouldPlaySounds && move.captured) {
+      playPieceCapture();
     } else if (shouldPlaySounds && playSound) {
       playPieceMove();
     }
     clearValidMovesStyles();
-    const move = localGame.history({ verbose: true })[0] as Move;
-    // Send move to server via WebSocket
-    socket?.emit("makeMove", { gameId: props.id, move: moveAttempt });
-    dispatch(sendGameUpdate({ fen: localGame.fen(), move }));
     return true;
   };
 

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../state-management/hooks";
 import {
   GameTypes,
+  updateGameType,
   updateMode,
   updatePlayers,
 } from "../../state-management/slices/game";
@@ -38,11 +39,11 @@ export function LocalGameSetup() {
       updatePlayers([
         { username: whiteName, eloScore: 1, color: "w", type: 0 },
         { username: blackName, eloScore: 2, color: "b", type: 0 },
-      ])
+      ]),
     );
     dispatch(updateMode(0)); // 0 = untimed
     // Set game type to local
-    dispatch({ type: "game/type", payload: GameTypes.humanVsHumanLocal });
+    dispatch(updateGameType(GameTypes.humanVsHumanLocal));
     navigate("/game/local/play");
   }
 
