@@ -14,4 +14,20 @@ export default defineConfig({
   server: {
     open: true,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // React and the router change far less often than app code, so a
+            // separate chunk stays cached across deploys.
+            {
+              name: "react-vendor",
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
 });

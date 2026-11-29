@@ -69,9 +69,17 @@ describe("routes", () => {
     expect(screen.queryByText(/computer/i)).not.toBeInTheDocument();
   });
 
-  it("opens an online game by id", () => {
+  it("opens an online game by id", async () => {
     renderAt("/games/abc");
-    expect(screen.getByTestId("game")).toBeInTheDocument();
+    expect(await screen.findByTestId("game")).toBeInTheDocument();
+  });
+
+  it("loads the game pages on demand and keeps the start page eager", () => {
+    const lazyPaths = routes.filter((r) => r.lazy).map((r) => r.path);
+    const eagerPaths = routes.filter((r) => r.element).map((r) => r.path);
+
+    expect(lazyPaths).toEqual(["/local", "/games", "/games/:id"]);
+    expect(eagerPaths).toEqual(["/", "*"]);
   });
 
   it("shows not found for unknown paths", () => {

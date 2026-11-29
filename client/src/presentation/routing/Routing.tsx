@@ -1,16 +1,35 @@
 import { createBrowserRouter, RouteObject } from "react-router-dom";
-import { LocalGame } from "../pages/LocalGame";
 import { NotFound } from "../pages/NotFound";
-import { OnlineGame } from "../pages/OnlineGame";
-import { OpenGames } from "../pages/OpenGames";
 import { Start } from "../pages/Start";
 
-/** Flat on purpose: one route per page. /games mirrors the server's REST resource. */
+/** Shown while a lazily loaded page's code downloads on first visit. */
+const Loading = () => <p role="status">Loading…</p>;
+
+/**
+ * Flat on purpose: one route per page. /games mirrors the server's REST resource.
+ * The start and not-found pages are eager; game pages load on demand, so the
+ * board, drag-and-drop and lobby code stay out of the first download.
+ */
 export const routes: RouteObject[] = [
   { path: "/", element: <Start /> },
-  { path: "/local", element: <LocalGame /> },
-  { path: "/games", element: <OpenGames /> },
-  { path: "/games/:id", element: <OnlineGame /> },
+  {
+    path: "/local",
+    lazy: () =>
+      import("../pages/LocalGame").then((m) => ({ Component: m.LocalGame })),
+    HydrateFallback: Loading,
+  },
+  {
+    path: "/games",
+    lazy: () =>
+      import("../pages/OpenGames").then((m) => ({ Component: m.OpenGames })),
+    HydrateFallback: Loading,
+  },
+  {
+    path: "/games/:id",
+    lazy: () =>
+      import("../pages/OnlineGame").then((m) => ({ Component: m.OnlineGame })),
+    HydrateFallback: Loading,
+  },
   { path: "*", element: <NotFound /> },
 ];
 
