@@ -4,11 +4,14 @@ import { createRealStore } from "../../../test-config/realStore";
 import {
   GameTypes,
   PlayerType,
+  getIsEndgame,
   loadFromHistory,
   startOnlineGame,
   syncRemoteGame,
   updateGame,
   updateGameType,
+  updatePlayerForfeit,
+  updatePlayerTimeout,
 } from "../game";
 
 const historyOf = (...sans: string[]): Move[] => {
@@ -21,6 +24,31 @@ describe("game slice", () => {
   it("has no game id until an online game starts", () => {
     const store = createRealStore();
     expect(store.getState().game.id).toBe("");
+  });
+
+  describe("getIsEndgame", () => {
+    it("is false while the game is in progress", () => {
+      const store = createRealStore();
+      expect(getIsEndgame(store.getState())).toBe(false);
+    });
+
+    it("is true after a player forfeits", () => {
+      const store = createRealStore();
+      store.dispatch(updatePlayerForfeit("w"));
+      expect(getIsEndgame(store.getState())).toBe(true);
+    });
+
+    it("is true after a player runs out of time", () => {
+      const store = createRealStore();
+      store.dispatch(updatePlayerTimeout(true));
+      expect(getIsEndgame(store.getState())).toBe(true);
+    });
+
+    it("is true after checkmate", () => {
+      const store = createRealStore();
+      store.dispatch(loadFromHistory(historyOf("f3", "e5", "g4", "Qh4#")));
+      expect(getIsEndgame(store.getState())).toBe(true);
+    });
   });
 
   it("sets the game type", () => {

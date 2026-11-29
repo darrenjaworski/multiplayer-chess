@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRealStore } from "../../../test-config/realStore";
-import { PlayerType, startOnlineGame } from "../game";
+import { PlayerType, startOnlineGame, updatePlayerForfeit } from "../game";
 import {
   assignedColor,
   playMove,
@@ -77,6 +77,16 @@ describe("gameSockets slice", () => {
         gameId: "abc",
         move: { from: "e2", to: "e4" },
       });
+    });
+
+    it("refuses moves once the game is over", () => {
+      const store = createRealStore();
+      store.dispatch(updatePlayerForfeit("w"));
+
+      const move = store.dispatch(playMove({ from: "e2", to: "e4" }));
+
+      expect(move).toBeNull();
+      expect(store.getState().game.history).toEqual([]);
     });
 
     it("does not send illegal moves", async () => {

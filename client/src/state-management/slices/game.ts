@@ -331,7 +331,9 @@ export const getHistory = (state: RootState) => state.game.history;
 export const getIsEndgame = (state: RootState) => {
   const game = new Chess(state.game.fen);
   return (
-    game.isGameOver() ?? state.game.playerTimeout ?? state.game.playerForfeit
+    game.isGameOver() ||
+    state.game.playerTimeout ||
+    state.game.playerForfeit !== null
   );
 };
 

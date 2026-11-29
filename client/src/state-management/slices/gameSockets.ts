@@ -11,6 +11,7 @@ import { RootState } from "../store";
 import {
   addCaptured,
   getGameId,
+  getIsEndgame,
   getIsOnlineGame,
   startOnlineGame,
   syncRemoteGame,
@@ -103,6 +104,7 @@ export const playMove =
     attempt: MoveAttempt,
   ): ThunkAction<Move | null, RootState, unknown, UnknownAction> =>
   (dispatch, getState) => {
+    if (getIsEndgame(getState())) return null;
     const game = new Chess(getState().game.fen);
 
     let move: Move;
