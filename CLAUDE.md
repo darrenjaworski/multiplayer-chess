@@ -77,6 +77,8 @@ Socket.IO, in `gateway.ts`:
 
 `seats.service.ts` tracks, in memory, which socket holds which seat. The gateway and controller share it. Taking an empty seat issues a random seat token; the game document stores only its SHA-256 hash (`whiteSeatToken`/`blackSeatToken`, never sent to clients). Presenting the token in `joinGame` reclaims the seat, even after a server restart; a matching name alone never does.
 
+Games expire on their own: each document has an `expiresAt`, and a TTL index on it (`game.schema.ts`) has MongoDB delete the game once it passes. `game-lifetime.ts` sets the windows: 1 hour for a created game nobody sits down in, then 7 days after the latest seat taken or move (spectators don't extend it). `GameCleanupService` backfills `expiresAt` on startup for games saved before expiry existed. Server-written query operators must be wrapped in `mongoose.trusted()`, because `sanitizeFilter` (below) otherwise neutralises them.
+
 Every socket payload goes through `validation.ts` (UUID game ids, trimmed names of at most 30 characters, square names) before any database call, and Mongoose `sanitizeFilter` is on in `main.ts` as a second layer against query-operator injection. Open games are computed from this service, so a server restart empties the list until clients reconnect.
 
 `makeMove` checks seat ownership and turn order, then validates the move with chess.js. chess.js throws on illegal moves rather than returning `null`. The game is saved to Mongo (`server/src/schemas/game.schema.ts`) and broadcast. The client mirrors the socket event names in `SocketEvents` in `client/src/state-management/slices/gameSockets.ts`.

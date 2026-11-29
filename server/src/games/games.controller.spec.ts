@@ -78,6 +78,16 @@ describe('GamesController', () => {
       });
     });
 
+    it('expires a game nobody joins after an hour', async () => {
+      const now = Date.parse('2026-11-29T12:00:00Z');
+      jest.spyOn(Date, 'now').mockReturnValue(now);
+
+      await controller.create();
+
+      expect(saved[0].expiresAt).toEqual(new Date(now + 60 * 60 * 1000));
+      jest.restoreAllMocks();
+    });
+
     it('gives each game a different id', async () => {
       const a = await controller.create();
       const b = await controller.create();

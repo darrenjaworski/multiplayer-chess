@@ -13,6 +13,7 @@ import { Chess, Move } from 'chess.js';
 import { Model } from 'mongoose';
 import { Server, Socket } from 'socket.io';
 import { Game, GameDocument } from '../schemas/game.schema';
+import { activeGameExpiry } from './game-lifetime';
 import { toState } from './game-state';
 import { SeatsService } from './seats.service';
 import {
@@ -93,6 +94,8 @@ export class Gateway
       seatToken,
     );
     const { color } = seat;
+    // Players keep a game alive; spectators don't.
+    if (color) game.expiresAt = activeGameExpiry();
     client.join(gameId);
     await game.save();
 
@@ -146,6 +149,7 @@ export class Gateway
 
     game.fen = chess.fen();
     game.history = [...game.history, result];
+    game.expiresAt = activeGameExpiry();
     await game.save();
 
     this.server.in(gameId).emit(ServerEvents.GAME_EVENT, toState(game));

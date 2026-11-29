@@ -187,6 +187,49 @@ describe('Gateway', () => {
     });
   });
 
+  describe('game lifetime', () => {
+    const NOW = Date.parse('2026-11-29T12:00:00Z');
+    const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+    beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
+    afterEach(() => jest.restoreAllMocks());
+
+    it('keeps a game alive for a week after a player takes a seat', async () => {
+      await join(createClient('a'), 'Alice');
+      expect(games[GAME].expiresAt).toEqual(new Date(NOW + WEEK));
+    });
+
+    it('keeps a game alive for a week after a move', async () => {
+      const alice = createClient('a');
+      await join(alice, 'Alice');
+      await join(createClient('b'), 'Bob');
+
+      (Date.now as jest.Mock).mockReturnValue(NOW + 1000);
+      await move(alice, { from: 'e2', to: 'e4' });
+
+      expect(games[GAME].expiresAt).toEqual(new Date(NOW + 1000 + WEEK));
+    });
+
+    it('does not let spectators keep a game alive', async () => {
+      await join(createClient('a'), 'Alice');
+      await join(createClient('b'), 'Bob');
+      const expiry = games[GAME].expiresAt;
+
+      (Date.now as jest.Mock).mockReturnValue(NOW + 5000);
+      await join(createClient('c'), 'Carol');
+
+      expect(games[GAME].expiresAt).toEqual(expiry);
+    });
+
+    it('never sends the expiry to clients', async () => {
+      await join(createClient('a'), 'Alice');
+      const [, state] = server.emit.mock.calls.find(
+        ([event]) => event === 'gameEvent',
+      );
+      expect(state).not.toHaveProperty('expiresAt');
+    });
+  });
+
   describe('leaving', () => {
     it('leaves the room', async () => {
       const alice = createClient('a');

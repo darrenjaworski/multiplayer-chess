@@ -18,6 +18,7 @@ import {
   toState,
   toSummary,
 } from './game-state';
+import { unclaimedGameExpiry } from './game-lifetime';
 import { SeatsService } from './seats.service';
 import { isGameId } from './validation';
 
@@ -46,6 +47,7 @@ export class GamesController {
       gameId: randomUUID(),
       fen: START_FEN,
       history: [],
+      expiresAt: unclaimedGameExpiry(),
     });
     await game.save();
     return toSummary(game);

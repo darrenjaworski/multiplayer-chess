@@ -28,6 +28,13 @@ export class Game {
   /** SHA-256 of the black seat's token; never sent to clients. */
   @Prop({ required: false })
   blackSeatToken?: string;
+
+  /** When MongoDB deletes this game; see games/game-lifetime.ts. */
+  @Prop({ type: Date, required: false })
+  expiresAt?: Date;
 }
 
 export const GameSchema = SchemaFactory.createForClass(Game);
+
+// TTL index: MongoDB removes each game once its expiresAt has passed.
+GameSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
