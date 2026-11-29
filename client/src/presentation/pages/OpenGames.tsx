@@ -3,6 +3,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createGame } from "../../api/games";
 import { OpenGame, useOpenGames } from "../../hooks/useOpenGames";
+import {
+  getPlayerName,
+  setPlayerName as rememberPlayerName,
+} from "../../storage/player";
 import { Button } from "../atoms/Button";
 
 type ColorChoice = "white" | "black" | "auto";
@@ -83,7 +87,7 @@ const colorName = (color: OpenGame["openColor"]) =>
 export const OpenGames = () => {
   const { games, error } = useOpenGames();
   const navigate = useNavigate();
-  const [playerName, setPlayerName] = useState("");
+  const [playerName, setPlayerName] = useState(getPlayerName);
   const [color, setColor] = useState<ColorChoice>("auto");
   const [joinId, setJoinId] = useState("");
   const [creating, setCreating] = useState(false);
@@ -92,10 +96,12 @@ export const OpenGames = () => {
   const name = playerName.trim();
   const hasName = name.length > 0;
 
-  const openGame = (gameId: string, preferredColor?: "white" | "black") =>
+  const openGame = (gameId: string, preferredColor?: "white" | "black") => {
+    rememberPlayerName(name);
     navigate(`/games/${gameId}`, {
       state: { playerName: name, preferredColor },
     });
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -53,6 +53,23 @@ describe("open games page", () => {
   beforeEach(() => {
     setGames(null);
     createGame.mockReset();
+    localStorage.clear();
+  });
+
+  it("fills in the remembered name", () => {
+    localStorage.setItem("playerName", "Carol");
+    renderPage();
+    expect(screen.getByLabelText(/your name/i)).toHaveValue("Carol");
+  });
+
+  it("remembers the name used to join a game", async () => {
+    setGames([{ gameId: "g1", playerName: "alice", openColor: "b" }]);
+    renderPage();
+
+    await typeName("Carol");
+    await userEvent.click(screen.getByRole("button", { name: /join alice/i }));
+
+    expect(localStorage.getItem("playerName")).toBe("Carol");
   });
 
   it("shows a loading message until the list arrives", () => {

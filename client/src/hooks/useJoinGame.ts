@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { socket } from "../providers/socket";
+import { getSeatToken } from "../storage/player";
 import { useAppSelector } from "../state-management/hooks";
 import { getIsOnlineGame } from "../state-management/slices/game";
 import { SocketEvents } from "../state-management/slices/gameSockets";
@@ -12,7 +13,8 @@ interface JoinGameOptions {
 
 /**
  * Joins the online game's room for as long as the component is mounted, and
- * rejoins after a reconnect. The server gives a returning name its seat back.
+ * rejoins after a reconnect. Sending this browser's seat token for the game
+ * gets a returning player their seat back.
  * `notFound` turns true if the server has no game with this id.
  */
 export function useJoinGame({
@@ -27,12 +29,15 @@ export function useJoinGame({
     if (!isOnline) return;
     setNotFound(false);
 
-    const join = () =>
+    const join = () => {
+      const seatToken = getSeatToken(gameId);
       socket.emit(SocketEvents.joinGame, {
         gameId,
         playerName,
         preferredColor,
+        ...(seatToken ? { seatToken } : {}),
       });
+    };
     const onNotFound = (event: { gameId: string }) => {
       if (event.gameId === gameId) setNotFound(true);
     };

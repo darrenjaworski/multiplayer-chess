@@ -70,6 +70,7 @@ describe("routes", () => {
   });
 
   it("opens an online game by id", async () => {
+    localStorage.setItem("playerName", "Alice");
     renderAt("/games/abc");
     expect(await screen.findByTestId("game")).toBeInTheDocument();
   });

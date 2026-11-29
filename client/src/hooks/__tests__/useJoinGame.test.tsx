@@ -32,7 +32,10 @@ const renderJoin = (online: boolean) => {
 };
 
 describe("useJoinGame", () => {
-  beforeEach(() => socket.outbound.mockClear());
+  beforeEach(() => {
+    socket.outbound.mockClear();
+    localStorage.clear();
+  });
 
   it("does not join for local games", () => {
     renderJoin(false);
@@ -46,6 +49,16 @@ describe("useJoinGame", () => {
     unmount();
     expect(socket.outbound).toHaveBeenCalledWith("leaveGame", {
       gameId: "abc",
+    });
+  });
+
+  it("presents this browser's seat token for the game", () => {
+    localStorage.setItem("seatToken:abc", "secret");
+    renderJoin(true);
+
+    expect(socket.outbound).toHaveBeenCalledWith("joinGame", {
+      ...options,
+      seatToken: "secret",
     });
   });
 

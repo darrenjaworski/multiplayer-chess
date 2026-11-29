@@ -1,8 +1,9 @@
 import { ThemeProvider } from "@emotion/react";
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   GameTypes,
   syncRemoteGame,
@@ -19,13 +20,16 @@ const { socket } = vi.hoisted(() => {
 });
 vi.mock("../../../providers/socket", () => ({ socket }));
 
-const renderAt = (path: string) => {
+const renderAt = (
+  path: string,
+  state: { playerName?: string } | null = { playerName: "alice" },
+) => {
   const store = createRealStore();
   render(
     <Provider store={store}>
       <ThemeProvider theme={theme.dark}>
         <MemoryRouter
-          initialEntries={[{ pathname: path, state: { playerName: "alice" } }]}
+          initialEntries={[{ pathname: path, state }]}
         >
           <Routes>
             <Route path="/games/:id" element={<OnlineGame />} />
@@ -38,6 +42,42 @@ const renderAt = (path: string) => {
 };
 
 describe("online game screen", () => {
+  beforeEach(() => {
+    socket.emit.mockClear();
+    localStorage.clear();
+  });
+
+  it("asks for a name when a shared link is opened without one", async () => {
+    renderAt("/games/abc", null);
+
+    expect(screen.queryByTestId("game")).not.toBeInTheDocument();
+    expect(socket.emit).not.toHaveBeenCalledWith(
+      "joinGame",
+      expect.anything(),
+    );
+
+    await userEvent.type(screen.getByLabelText(/your name/i), "Bob");
+    await userEvent.click(screen.getByRole("button", { name: /join game/i }));
+
+    expect(socket.emit).toHaveBeenCalledWith(
+      "joinGame",
+      expect.objectContaining({ gameId: "abc", playerName: "Bob" }),
+    );
+    expect(localStorage.getItem("playerName")).toBe("Bob");
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+  });
+
+  it("joins straight away with a remembered name", () => {
+    localStorage.setItem("playerName", "Bob");
+    renderAt("/games/abc", null);
+
+    expect(screen.queryByLabelText(/your name/i)).not.toBeInTheDocument();
+    expect(socket.emit).toHaveBeenCalledWith(
+      "joinGame",
+      expect.objectContaining({ gameId: "abc", playerName: "Bob" }),
+    );
+  });
+
   it("starts an online game for the id in the URL and joins it", () => {
     const store = renderAt("/games/abc");
 

@@ -62,6 +62,21 @@ describe("SocketIOProvider", () => {
     unmount();
   });
 
+  it("remembers the seat token the server issues", () => {
+    localStorage.clear();
+    const { unmount } = setup(true);
+    act(() => {
+      socket.emit("playerAssigned", {
+        gameId: "abc",
+        color: "w",
+        seatToken: "secret",
+      });
+    });
+
+    expect(localStorage.getItem("seatToken:abc")).toBe("secret");
+    unmount();
+  });
+
   it("tracks the connection status", () => {
     const { store, unmount } = setup(true);
     act(() => {

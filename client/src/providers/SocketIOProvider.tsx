@@ -10,10 +10,17 @@ import {
   ServerGameState,
   SocketEvents,
 } from "../state-management/slices/gameSockets";
+import { setSeatToken } from "../storage/player";
 import { socket } from "./socket";
 
 interface SocketIOProviderProps {
   children: React.ReactNode;
+}
+
+interface PlayerAssigned {
+  gameId: string;
+  color: Color | null;
+  seatToken?: string;
 }
 
 interface InvalidMove {
@@ -33,8 +40,11 @@ export function SocketIOProvider({
 
     const onConnect = () => dispatch(connected());
     const onDisconnect = () => dispatch(disconnected());
-    const onPlayerAssigned = ({ color }: { color: Color | null }) =>
+    const onPlayerAssigned = ({ gameId, color, seatToken }: PlayerAssigned) => {
+      // Sent once when this browser takes a seat; it reclaims the seat later.
+      if (seatToken) setSeatToken(gameId, seatToken);
       dispatch(assignedColor(color));
+    };
     const onGameEvent = (state: ServerGameState) =>
       dispatch(receiveGameState(state));
     // The server follows a rejection with a gameEvent that resyncs the board.

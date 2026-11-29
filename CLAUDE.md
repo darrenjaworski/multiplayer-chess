@@ -72,10 +72,12 @@ REST, in `games.controller.ts`:
 
 Socket.IO, in `gateway.ts`:
 - Client to server: `joinGame` (take a seat or spectate), `leaveGame`, `makeMove`.
-- Server to client: `playerAssigned` (your color, or `null` for spectators), `gameEvent` (authoritative state, sent to the game's room), `invalidMove` (with a `reason`, followed by `gameEvent` so the client resyncs), `gameNotFound`, and `openGamesChanged`. The last carries no payload and tells clients to refetch `GET /games?status=open`.
+- Server to client: `playerAssigned` (your color, or `null` for spectators, plus a `seatToken` the first time a seat is taken), `invalidRequest` (a payload failed validation), `gameEvent` (authoritative state, sent to the game's room), `invalidMove` (with a `reason`, followed by `gameEvent` so the client resyncs), `gameNotFound`, and `openGamesChanged`. The last carries no payload and tells clients to refetch `GET /games?status=open`.
 - Games must exist before anyone joins. Joining an unknown id gets `gameNotFound` and never creates a game.
 
-`seats.service.ts` tracks, in memory, which socket holds which seat. The gateway and controller share it. A reconnecting player gets their seat back by matching their name, unless a connected socket already holds that seat. Open games are computed from this service, so a server restart empties the list until clients reconnect.
+`seats.service.ts` tracks, in memory, which socket holds which seat. The gateway and controller share it. Taking an empty seat issues a random seat token; the game document stores only its SHA-256 hash (`whiteSeatToken`/`blackSeatToken`, never sent to clients). Presenting the token in `joinGame` reclaims the seat, even after a server restart; a matching name alone never does.
+
+Every socket payload goes through `validation.ts` (UUID game ids, trimmed names of at most 30 characters, square names) before any database call, and Mongoose `sanitizeFilter` is on in `main.ts` as a second layer against query-operator injection. Open games are computed from this service, so a server restart empties the list until clients reconnect.
 
 `makeMove` checks seat ownership and turn order, then validates the move with chess.js. chess.js throws on illegal moves rather than returning `null`. The game is saved to Mongo (`server/src/schemas/game.schema.ts`) and broadcast. The client mirrors the socket event names in `SocketEvents` in `client/src/state-management/slices/gameSockets.ts`.
 
@@ -89,6 +91,7 @@ A flat `routes` array with no nesting and no route actions: `/` (start), `/local
 - `history` is the source of truth. Positions and captured pieces are rebuilt by replaying moves through chess.js.
 - `getIsOnlineGame` gates all socket behavior. `startOnlineGame(id)` resets the store for an online game, and `resetGame` returns to a local game.
 - Moves go through the `playMove` thunk in `gameSockets.ts`. It applies the move to the store straight away and, for online games, sends `makeMove`. `SocketIOProvider` dispatches `receiveGameState` for each `gameEvent`, which re-seats players relative to this client: you at the bottom, opponent remote.
+- `client/src/storage/player.ts` remembers the player's name and each game's seat token in `localStorage` (guarded, since storage can be unavailable). `useJoinGame` sends the stored token; `SocketIOProvider` stores the token from `playerAssigned`. `OnlineGame` asks for a name before joining when it has none, so shared links work.
 - REST calls live in `client/src/api/games.ts`. Its base URL comes from `VITE_WEBSOCKETS_URL`, the same server.
 - The Socket.IO client is a module-level singleton in `client/src/providers/socket/index.ts`. `useJoinGame` and `useOpenGames` re-run their join or fetch on reconnect.
 
