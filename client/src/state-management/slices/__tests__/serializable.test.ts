@@ -22,7 +22,7 @@ describe("game state stays serializable", () => {
 
   const expectNoSerializabilityErrors = () =>
     expect(
-      consoleError.mock.calls.filter(([message]) =>
+      consoleError.mock.calls.filter(([message]: unknown[]) =>
         String(message).includes("non-serializable"),
       ),
     ).toEqual([]);

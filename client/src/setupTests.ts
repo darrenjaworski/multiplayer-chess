@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import ReactModal from "react-modal";
 
 // #root doesn't exist in tests...
