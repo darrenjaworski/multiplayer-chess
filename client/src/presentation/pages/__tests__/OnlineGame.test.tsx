@@ -28,9 +28,7 @@ const renderAt = (
   render(
     <Provider store={store}>
       <ThemeProvider theme={theme.dark}>
-        <MemoryRouter
-          initialEntries={[{ pathname: path, state }]}
-        >
+        <MemoryRouter initialEntries={[{ pathname: path, state }]}>
           <Routes>
             <Route path="/games/:id" element={<OnlineGame />} />
           </Routes>
@@ -51,10 +49,7 @@ describe("online game screen", () => {
     renderAt("/games/abc", null);
 
     expect(screen.queryByTestId("game")).not.toBeInTheDocument();
-    expect(socket.emit).not.toHaveBeenCalledWith(
-      "joinGame",
-      expect.anything(),
-    );
+    expect(socket.emit).not.toHaveBeenCalledWith("joinGame", expect.anything());
 
     await userEvent.type(screen.getByLabelText(/your name/i), "Bob");
     await userEvent.click(screen.getByRole("button", { name: /join game/i }));

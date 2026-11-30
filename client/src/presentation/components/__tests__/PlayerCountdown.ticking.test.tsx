@@ -47,7 +47,8 @@ describe("PlayerCountdown ticking", () => {
     expect(remaining()).toBe("00");
     expect(store.getState().game.playerTimeout).toBe(true);
     const timeouts = dispatch.mock.calls.filter(
-      ([action]) => (action as { type?: string }).type === "game/updatePlayerTimeout",
+      ([action]) =>
+        (action as { type?: string }).type === "game/updatePlayerTimeout",
     );
     expect(timeouts).toHaveLength(1);
   });

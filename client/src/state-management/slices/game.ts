@@ -368,7 +368,6 @@ export const getGameOutcome = createSelector(
   },
 );
 
-
 export const getPlayers = (state: RootState) => {
   return state.game.players;
 };

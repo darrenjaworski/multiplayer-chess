@@ -13,7 +13,7 @@ import { createDefaultStore } from "./fakeStores";
 
 export const renderComponentWithStore = (
   ComponentToRender: React.ReactElement,
-  definedStore: Store<RootState> | null = null
+  definedStore: Store<RootState> | null = null,
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
 
@@ -27,23 +27,23 @@ export const renderComponentWithStore = (
           </Routes>
         </BrowserRouter>
       </ThemeProvider>
-    </Provider>
+    </Provider>,
   );
 };
 
 export const renderProviderWithStore = (
   ComponentToRender: React.ReactElement,
-  definedStore: Store<RootState> | null = null
+  definedStore: Store<RootState> | null = null,
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
 
   return render(
-    <Provider store={store}>{React.cloneElement(ComponentToRender)}</Provider>
+    <Provider store={store}>{React.cloneElement(ComponentToRender)}</Provider>,
   );
 };
 
 export const renderComponentWithRouter = (
-  definedStore: Store<RootState> | null = null
+  definedStore: Store<RootState> | null = null,
 ): RenderResult => {
   const store = definedStore ? definedStore : createDefaultStore();
   return render(
@@ -51,18 +51,18 @@ export const renderComponentWithRouter = (
       <ThemeProvider theme={theme.dark}>
         <RouterProvider router={router} />
       </ThemeProvider>
-    </Provider>
+    </Provider>,
   );
 };
 
 export const renderAtomWithPropsAndTheme = (
   componentToRender: React.ReactElement,
   props: ButtonProps = { variant: "outlined", color: "normal" },
-  selectedTheme: AvailableThemes = "dark"
+  selectedTheme: AvailableThemes = "dark",
 ) => {
   return render(
     <ThemeProvider theme={theme[selectedTheme]}>
       {React.cloneElement(componentToRender, props)}
-    </ThemeProvider>
+    </ThemeProvider>,
   );
 };

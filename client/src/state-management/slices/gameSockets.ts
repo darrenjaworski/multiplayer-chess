@@ -75,8 +75,7 @@ export const GameSocketSlice = createSlice({
   },
 });
 
-export const { assignedColor } =
-  GameSocketSlice.actions;
+export const { assignedColor } = GameSocketSlice.actions;
 
 export const getLocalColor = (state: RootState) => state.gameSockets.localColor;
 

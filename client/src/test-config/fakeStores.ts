@@ -202,7 +202,7 @@ export function createStoreWithGameState(gameState: Chess) {
       }
       return capturedList;
     },
-    []
+    [],
   );
 
   return realStore({

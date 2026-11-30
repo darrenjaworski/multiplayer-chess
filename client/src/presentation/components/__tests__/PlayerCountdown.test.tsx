@@ -33,10 +33,10 @@ describe("PlayerCountddown", () => {
   it("shows clock with correct time and color when it is players turn", () => {
     const color = "w";
     renderComponentWithStore(
-      <PlayerCountdown startTime={100} turn={true} color={color} />
+      <PlayerCountdown startTime={100} turn={true} color={color} />,
     );
     const timeRemaining = screen.getByTestId(
-      `player-${color}-countdown-remaining`
+      `player-${color}-countdown-remaining`,
     );
     expect(timeRemaining).toHaveTextContent("1:40");
 
@@ -47,10 +47,10 @@ describe("PlayerCountddown", () => {
   it("shows clock with correct time and color when it is not players turn", () => {
     const color = "w";
     renderComponentWithStore(
-      <PlayerCountdown startTime={300} turn={false} color={color} />
+      <PlayerCountdown startTime={300} turn={false} color={color} />,
     );
     const timeRemaining = screen.getByTestId(
-      `player-${color}-countdown-remaining`
+      `player-${color}-countdown-remaining`,
     );
     expect(timeRemaining).toHaveTextContent("5:00");
 

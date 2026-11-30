@@ -108,7 +108,7 @@ export const generateTheme = (options: BoardOptions): BoardTheme => {
       };
       return pieces;
     },
-    {} as Record<string, any>
+    {} as Record<string, any>,
   );
 
   return {

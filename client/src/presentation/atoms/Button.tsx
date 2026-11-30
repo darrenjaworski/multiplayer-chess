@@ -1,11 +1,10 @@
 import styled from "@emotion/styled";
 import { FC } from "react";
 
-export interface ButtonProps
-  extends React.DetailedHTMLProps<
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    HTMLButtonElement
-  > {
+export interface ButtonProps extends React.DetailedHTMLProps<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  HTMLButtonElement
+> {
   variant?: "outlined" | "contained";
   color?: "primary" | "secondary" | "normal";
   "data-testid"?: string;

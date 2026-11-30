@@ -17,7 +17,7 @@ describe("PlayerCapturedPieces", () => {
 
     renderComponentWithStore(
       <PlayerCapturedPieces piecesColor={piecesColor} />,
-      capturedPiecesStore
+      capturedPiecesStore,
     );
 
     const blackFirstCaptured = screen.getByTestId("b-0");
@@ -37,7 +37,7 @@ describe("PlayerCapturedPieces", () => {
 
     renderComponentWithStore(
       <PlayerCapturedPieces piecesColor={piecesColor} />,
-      capturedPiecesStore
+      capturedPiecesStore,
     );
     const nullElement = screen.queryByTestId(`${piecesColor}-captured-pieces`);
     expect(nullElement).not.toBeInTheDocument();

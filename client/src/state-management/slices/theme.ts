@@ -30,7 +30,7 @@ export const ThemeSlice = createSlice({
     },
     updateBoardTheme: (
       state,
-      action: PayloadAction<SelectedBoardThemePayload>
+      action: PayloadAction<SelectedBoardThemePayload>,
     ) => {
       if (state.currentMode === "dark") {
         state.darkBoard = action.payload;
@@ -52,7 +52,7 @@ export const getBoardTheme = createSelector(
   (currentMode, darkBoard, lightBoard) => {
     const boardThemeKey = currentMode === "dark" ? darkBoard : lightBoard;
     return theme[currentMode].boards[boardThemeKey];
-  }
+  },
 );
 
 export const getLightBoardKey = (state: RootState) => state.theme.lightBoard;
@@ -60,7 +60,7 @@ export const getDarkBoardKey = (state: RootState) => state.theme.darkBoard;
 
 export const getTheme = createSelector(
   (state: RootState) => state.theme.currentMode,
-  (currentMode) => theme[currentMode]
+  (currentMode) => theme[currentMode],
 );
 
 export const getThemeMode = (state: RootState) => state.theme.currentMode;

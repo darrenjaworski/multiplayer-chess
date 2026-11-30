@@ -18,7 +18,7 @@ export const UndoButton = (props: UndoButtonProps) => {
   const { handleClick, disabled, color, children } = props;
   const [buttonTimeout, setButtonTimeout] = useState(false);
   const [timeoutRef, setTimeoutRef] = useState(
-    defaultTimeoutState as TimeoutRefState
+    defaultTimeoutState as TimeoutRefState,
   );
 
   useEffect(() => {

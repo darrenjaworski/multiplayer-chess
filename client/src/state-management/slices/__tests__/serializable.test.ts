@@ -1,10 +1,7 @@
 import { Chess } from "chess.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRealStore, playSans } from "../../../test-config/realStore";
-import {
-  syncRemoteGame,
-  undoMove,
-} from "../game";
+import { syncRemoteGame, undoMove } from "../game";
 import { playMove } from "../gameSockets";
 
 vi.mock("../../../providers/socket", () => ({ socket: { emit: vi.fn() } }));
