@@ -68,4 +68,16 @@ describe("settings controls", () => {
       screen.getByRole("button", { name: "switch to dark mode" }),
     ).toBeInTheDocument();
   });
+
+  it("hides the sound and board buttons away from a game, keeping the mode toggle", () => {
+    renderComponentWithStore(
+      <OptionsSelector showGameControls={false} />,
+      createRealStore(),
+    );
+    expect(screen.queryByRole("button", { name: /sound effects/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /board theme$/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "switch to light mode" }),
+    ).toBeInTheDocument();
+  });
 });

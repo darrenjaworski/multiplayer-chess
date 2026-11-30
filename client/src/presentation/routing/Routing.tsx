@@ -33,6 +33,9 @@ export const routes: RouteObject[] = [
   { path: "*", element: <NotFound /> },
 ];
 
+/** Routes that show a board, and so the sound and board-theme controls. */
+export const gameScreenPaths = ["/local", "/games/:id"];
+
 // BASE_URL is Vite's `base`, so routing follows wherever the app is served.
 export const router = createBrowserRouter(routes, {
   basename: import.meta.env.BASE_URL,

@@ -36,7 +36,14 @@ const FixedActionButtons = styled.div`
   column-gap: 0.5rem;
 `;
 
-export const OptionsSelector = () => {
+type OptionsSelectorProps = {
+  /** Sound and board-theme buttons only make sense next to a board. */
+  showGameControls?: boolean;
+};
+
+export const OptionsSelector = ({
+  showGameControls = true,
+}: OptionsSelectorProps) => {
   const currentMode = useAppSelector(getThemeMode);
   const currentDarkBoard = useAppSelector(getDarkBoardKey);
   const currentLightBoard = useAppSelector(getLightBoardKey);
@@ -71,24 +78,28 @@ export const OptionsSelector = () => {
 
   return (
     <FixedActionButtons>
-      <IconSelectorButton
-        onClick={toggleSoundEffects}
-        aria-label={soundLabel}
-        title={soundLabel}
-      >
-        {shouldPlaySounds ? (
-          <FaVolumeUp aria-hidden />
-        ) : (
-          <FaVolumeMute aria-hidden />
-        )}
-      </IconSelectorButton>
-      <IconSelectorButton
-        onClick={toggleBoardTheme}
-        aria-label={boardLabel}
-        title={boardLabel}
-      >
-        <FaChessBoard aria-hidden />
-      </IconSelectorButton>
+      {showGameControls && (
+        <>
+          <IconSelectorButton
+            onClick={toggleSoundEffects}
+            aria-label={soundLabel}
+            title={soundLabel}
+          >
+            {shouldPlaySounds ? (
+              <FaVolumeUp aria-hidden />
+            ) : (
+              <FaVolumeMute aria-hidden />
+            )}
+          </IconSelectorButton>
+          <IconSelectorButton
+            onClick={toggleBoardTheme}
+            aria-label={boardLabel}
+            title={boardLabel}
+          >
+            <FaChessBoard aria-hidden />
+          </IconSelectorButton>
+        </>
+      )}
       <IconSelectorButton
         onClick={toggleTheme}
         aria-label={modeLabel}
