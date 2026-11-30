@@ -64,6 +64,18 @@ export const iconMap: IconMap = {
   },
 };
 
+/**
+ * Fills the square and centres the icon in it, so pieces sit in the middle
+ * of their squares (and inside the hover hint circle, which is centred too).
+ */
+const centeredInSquare = {
+  width: "100%",
+  aspectRatio: "1 / 1",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+
 // TODO refactor to generate all icons so you can switch icons on the fly like other settings
 export const generateTheme = (options: BoardOptions): BoardTheme => {
   const piecesColor: CustomPiecesColors = {
@@ -74,12 +86,10 @@ export const generateTheme = (options: BoardOptions): BoardTheme => {
   const lightPiecesProps = {
     size: scaleSize(),
     color: piecesColor.light,
-    style: { marginTop: "0.25rem" },
   };
   const darkPiecesProps = {
     size: scaleSize(),
     color: piecesColor.dark,
-    style: { marginTop: "0.25rem" },
   };
 
   const customPieces = Object.keys(iconMap[options.iconType]).reduce(
@@ -99,12 +109,14 @@ export const generateTheme = (options: BoardOptions): BoardTheme => {
       const CustomPieceKey = key as unknown as Pieces;
       pieces[CustomPieceKey] = () => {
         return (
-          <Element
-            {...props}
-            data-testid={`${
-              isLightPiece ? "light" : "dark"
-            }-${englishNameFromAbbreviation}`}
-          />
+          <div style={centeredInSquare}>
+            <Element
+              {...props}
+              data-testid={`${
+                isLightPiece ? "light" : "dark"
+              }-${englishNameFromAbbreviation}`}
+            />
+          </div>
         );
       };
       return pieces;
