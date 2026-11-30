@@ -305,13 +305,14 @@ export const getIsEndgame = (state: RootState) => {
   );
 };
 
-export const getPGN = (state: RootState) => {
-  const game = new Chess();
-  [...state.game.history].forEach((move) => {
-    game.move(move.san);
-  });
-  return game.pgn();
-};
+/**
+ * The moves in standard notation, numbered in pairs ("1. e4 d5 2. exd5"),
+ * without the PGN header tags chess.js's pgn() adds.
+ */
+export const getMoveText = (state: RootState) =>
+  state.game.history
+    .map((move, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${move.san}` : move.san))
+    .join(" ");
 
 // Memoized selector for captured pieces
 export const getCaptured = (color: Color | undefined = undefined) =>

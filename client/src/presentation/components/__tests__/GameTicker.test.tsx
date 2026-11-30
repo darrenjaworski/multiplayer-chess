@@ -10,7 +10,7 @@ describe("GameTicker", () => {
     renderComponentWithStore(<GameTicker />);
     const PGNTicker = screen.getByTestId("pgn-ticker");
 
-    expect(PGNTicker.innerHTML).toMatch(/pgn will display here|\[Event/);
+    expect(PGNTicker).toHaveTextContent("pgn will display here");
   });
 
   it("renders pgn when game has history", () => {
@@ -18,14 +18,15 @@ describe("GameTicker", () => {
     renderComponentWithStore(<GameTicker />, storeWithHistory);
     const PGNTicker = screen.getByTestId("pgn-ticker");
 
-    expect(PGNTicker.innerHTML).toMatch(/\[Event|1\. Nf3/);
+    expect(PGNTicker).toHaveTextContent(/^1\. Nf3 Nf6 2\. g4 Nxg4/);
+    expect(PGNTicker).not.toHaveTextContent("[");
   });
 
-  it("has enabled show full history button when no game history", () => {
+  it("disables the full history button until a move is played", () => {
     renderComponentWithStore(<GameTicker />);
     const showHistoryButton = screen.getByTitle("show game history details");
 
-    expect(showHistoryButton).not.toHaveAttribute("disabled");
+    expect(showHistoryButton).toBeDisabled();
   });
 
   it("opens the full move history and closes it again", async () => {

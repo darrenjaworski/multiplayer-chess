@@ -1,7 +1,7 @@
 import { Chess, Move } from "chess.js";
 import { describe, expect, it } from "vitest";
 import { createRealStore, playSans } from "../../../test-config/realStore";
-import { GameModes, updateMode, updatePlayerClock } from "../game";
+import { GameModes, getMoveText, updateMode, updatePlayerClock } from "../game";
 import {
   GameTypes,
   PlayerType,
@@ -251,6 +251,18 @@ describe("game slice", () => {
         elapsed: 15,
         remaining: 280,
       });
+    });
+  });
+
+  describe("getMoveText", () => {
+    it("is empty before any move", () => {
+      expect(getMoveText(createRealStore().getState())).toBe("");
+    });
+
+    it("numbers each move pair, with no PGN header tags", () => {
+      const store = createRealStore();
+      playSans(store, "e4", "d5", "exd5");
+      expect(getMoveText(store.getState())).toBe("1. e4 d5 2. exd5");
     });
   });
 });

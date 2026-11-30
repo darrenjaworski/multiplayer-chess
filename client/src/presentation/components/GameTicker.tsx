@@ -2,7 +2,7 @@ import styled from "@emotion/styled";
 import { useEffect, useRef, useState } from "react";
 import { FaHistory } from "react-icons/fa";
 import { useAppSelector } from "../../state-management/hooks";
-import { getPGN } from "../../state-management/slices/game";
+import { getMoveText } from "../../state-management/slices/game";
 import { Button } from "../atoms/Button";
 import { GameHistory } from "./GameHistory";
 import { Modal } from "./Modal";
@@ -41,7 +41,7 @@ const PGNOverflow = styled.div`
 export const GameTicker = () => {
   const [historyModalIsOpen, setHistoryModalOpen] = useState(false);
   const scrollElement = useRef<HTMLDivElement>(null);
-  const pgn = useAppSelector(getPGN);
+  const pgn = useAppSelector(getMoveText);
 
   useEffect(() => {
     if (!scrollElement.current) return;

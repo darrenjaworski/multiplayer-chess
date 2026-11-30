@@ -1,6 +1,10 @@
 import type { Move, PieceSymbol } from "chess.js";
 import { useAppSelector } from "../../state-management/hooks";
-import { getFEN, getHistory, getPGN } from "../../state-management/slices/game";
+import {
+  getFEN,
+  getHistory,
+  getMoveText,
+} from "../../state-management/slices/game";
 
 type PieceToEnglish = {
   [key in PieceSymbol]: string;
@@ -17,7 +21,7 @@ export const PieceToEnglishMap: PieceToEnglish = {
 
 export const GameHistory = () => {
   const gameHistory = useAppSelector(getHistory);
-  const pgn = useAppSelector(getPGN);
+  const pgn = useAppSelector(getMoveText);
   const fen = useAppSelector(getFEN);
   return (
     <>
