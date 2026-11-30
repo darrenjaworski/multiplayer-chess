@@ -10,7 +10,12 @@ import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@emotion/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_NAME_LENGTH } from "../../api/contract";
+import {
+  CLIENT_EVENTS,
+  MAX_NAME_LENGTH,
+  PROMOTION_PIECES,
+  SERVER_EVENTS,
+} from "../../api/contract";
 import { useJoinGame } from "../../hooks/useJoinGame";
 import { useOpenGames } from "../../hooks/useOpenGames";
 import { PromotionModal } from "../../presentation/components/PromotionModal";
@@ -18,17 +23,13 @@ import { OnlineGame } from "../../presentation/pages/OnlineGame";
 import { OpenGames } from "../../presentation/pages/OpenGames";
 import { theme } from "../../presentation/theme/theme";
 import { SocketIOProvider } from "../../providers/SocketIOProvider";
+import { startOnlineGame } from "../../state-management/slices/game";
 import {
-  RESULT_REASONS,
-  startOnlineGame,
-} from "../../state-management/slices/game";
-import {
-  SocketEvents,
   playMove,
   receiveGameState,
   resignGame,
 } from "../../state-management/slices/gameSockets";
-import { contract, socketMismatches } from "../../test-config/contract";
+import { examples, socketMismatches } from "../../test-config/contract";
 import { createRealStore } from "../../test-config/realStore";
 
 const { socket } = vi.hoisted(() => {
@@ -47,7 +48,7 @@ const { socket } = vi.hoisted(() => {
 vi.mock("../../providers/socket", () => ({ socket }));
 vi.mock("use-sound", () => ({ default: () => [() => {}] }));
 
-const { clientToServer, serverToClient } = contract.socket;
+const { clientToServer, serverToClient } = examples;
 const GAME_ID = clientToServer.joinGame.example.gameId;
 
 /** The payload of the last outbound emit of `event`. */
@@ -74,15 +75,13 @@ describe("client/server contract (client side)", () => {
   });
 
   describe("vocabulary", () => {
-    it("knows exactly the events in the contract", () => {
-      expect(Object.values(SocketEvents).sort()).toEqual(
-        [...Object.keys(clientToServer), ...Object.keys(serverToClient)].sort(),
+    it("has an example for every event", () => {
+      expect(Object.keys(clientToServer).sort()).toEqual(
+        Object.keys(CLIENT_EVENTS).sort(),
       );
-    });
-
-    it("shares the limits and result reasons", () => {
-      expect(MAX_NAME_LENGTH).toBe(contract.constants.maxPlayerNameLength);
-      expect([...RESULT_REASONS]).toEqual(contract.constants.resultReasons);
+      expect(Object.keys(serverToClient).sort()).toEqual(
+        Object.keys(SERVER_EVENTS).sort(),
+      );
     });
 
     it("offers exactly the contract's promotion pieces", async () => {
@@ -103,9 +102,7 @@ describe("client/server contract (client side)", () => {
         .querySelectorAll("svg")) {
         await userEvent.click(choice);
       }
-      expect(promoted.sort()).toEqual(
-        [...contract.constants.promotionPieces].sort(),
-      );
+      expect(promoted.sort()).toEqual([...PROMOTION_PIECES].sort());
     });
 
     it("caps both name fields at the shared limit", () => {
@@ -126,7 +123,7 @@ describe("client/server contract (client side)", () => {
       );
       expect(screen.getByLabelText(/your name/i)).toHaveAttribute(
         "maxLength",
-        String(contract.constants.maxPlayerNameLength),
+        String(MAX_NAME_LENGTH),
       );
     });
 
@@ -144,7 +141,7 @@ describe("client/server contract (client side)", () => {
       );
       expect(screen.getByLabelText(/your name/i)).toHaveAttribute(
         "maxLength",
-        String(contract.constants.maxPlayerNameLength),
+        String(MAX_NAME_LENGTH),
       );
     });
   });
@@ -259,7 +256,7 @@ describe("client/server contract (client side)", () => {
     });
 
     it("REST open games and openGamesChanged: lists who is waiting", async () => {
-      const openGames = contract.rest["GET /games?status=open"].example;
+      const openGames = examples.rest["GET /games?status=open"].example;
       const fetchMock = vi.fn(async () => ({
         ok: true,
         status: 200,

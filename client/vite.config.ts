@@ -13,6 +13,11 @@ export default defineConfig({
   },
   server: {
     open: true,
+    fs: {
+      // The shared client/server contract lives outside the client. Allow
+      // exactly that folder, not the whole repository.
+      allow: [__dirname, path.resolve(__dirname, "../contract")],
+    },
   },
   build: {
     rolldownOptions: {

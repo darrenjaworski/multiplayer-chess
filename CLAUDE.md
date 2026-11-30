@@ -62,7 +62,7 @@ Design rules: the server keeps a RESTful API, with Socket.IO used only where sea
 
 ### Client/server contract (`contract/`)
 
-`contract/contract.json` is the single description of every Socket.IO event in each direction, the REST responses, and the shared limits (name length, colours, promotion pieces, result reasons). Each side keeps its own TypeScript types and constants (`server/src/games/validation.ts`, `game-state.ts`; `client/src/api/contract.ts`, `SocketEvents`), and contract tests on both sides fail on drift: `server/src/contract.spec.ts`, `server/test/contract.e2e-spec.ts` (checks every message a real game sends) and `client/src/contract/__tests__/contract.test.tsx`. Change the spec and both sides together; CI runs both projects when `contract/` changes. Matching rules are in `contract/README.md`.
+`contract/contract.ts` holds the event names, payload and response types, Socket.IO event maps and shared limits; `contract/examples.ts` has a typed example per message. Both projects import them relatively (the client via `client/src/api/contract.ts`), and both type their sockets with the event maps, so contract changes fail to compile on whichever side drifts. Runtime contract tests check real traffic against the examples: `server/src/contract.spec.ts`, `server/test/contract.e2e-spec.ts` and `client/src/contract/__tests__/contract.test.tsx`. Because the server compiles from the repo root, its build output is `dist/server/src/main.js`. Details in `contract/README.md`.
 
 ### Server API (`server/src/games/`)
 

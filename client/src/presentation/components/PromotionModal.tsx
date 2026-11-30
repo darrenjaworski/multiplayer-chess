@@ -1,6 +1,6 @@
 import { useTheme } from "@emotion/react";
 import styled from "@emotion/styled";
-import { PieceSymbol } from "chess.js";
+import type { PromotionPiece } from "../../api/contract";
 import {
   FaChessBishop,
   FaChessKnight,
@@ -21,7 +21,7 @@ const PromotionPieces = styled.div`
 interface PromotionModalProps {
   handleClose: () => void;
   isOpen: boolean;
-  promotePiece: (piece: PieceSymbol) => void;
+  promotePiece: (piece: PromotionPiece) => void;
 }
 
 export const PromotionModal = (props: PromotionModalProps) => {

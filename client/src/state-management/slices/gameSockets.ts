@@ -6,13 +6,18 @@ import {
   UnknownAction,
 } from "@reduxjs/toolkit";
 import { Chess, type Color, type Move, type Piece } from "chess.js";
+import {
+  CLIENT_EVENTS,
+  GameState as ServerGameState,
+  MoveRequest,
+  SERVER_EVENTS,
+} from "../../api/contract";
 import { socket } from "../../providers/socket";
 import { RootState } from "../store";
 import {
   addCaptured,
   getGameId,
   getIsEndgame,
-  GameResult,
   getIsOnlineGame,
   startOnlineGame,
   syncRemoteGame,
@@ -20,38 +25,11 @@ import {
   updateGame,
 } from "./game";
 
-/** Socket event names, mirrored in server/src/gateway/gateway.ts. */
-export const SocketEvents = {
-  joinGame: "joinGame",
-  leaveGame: "leaveGame",
-  makeMove: "makeMove",
-  resign: "resign",
-  gameEvent: "gameEvent",
-  playerAssigned: "playerAssigned",
-  invalidMove: "invalidMove",
-  /** A payload failed the server's validation; carries the event name. */
-  invalidRequest: "invalidRequest",
-  gameNotFound: "gameNotFound",
-  /** Payload-free hint to refetch GET /games?status=open. */
-  openGamesChanged: "openGamesChanged",
-} as const;
+/** Every socket event name, in both directions, from the shared contract. */
+export const SocketEvents = { ...CLIENT_EVENTS, ...SERVER_EVENTS } as const;
 
-export interface MoveAttempt {
-  from: string;
-  to: string;
-  promotion?: string;
-}
-
-/** The authoritative game state the server broadcasts. */
-export interface ServerGameState {
-  gameId: string;
-  fen: string;
-  history: Move[];
-  whitePlayer?: string;
-  blackPlayer?: string;
-  /** Present once the game is over. */
-  result?: GameResult;
-}
+/** The authoritative game state the server broadcasts (the contract's GameState). */
+export type { GameState as ServerGameState } from "../../api/contract";
 
 interface GameSocketState {
   /** Seat assigned by the server: a color, null for spectators, undefined before joining. */
@@ -84,7 +62,7 @@ export const getLocalColor = (state: RootState) => state.gameSockets.localColor;
 /** Sends a move to the server. Local games never leave the browser. */
 export const sendMove = createAsyncThunk(
   "gameSocket/sendMove",
-  async (move: MoveAttempt, thunkAPI) => {
+  async (move: MoveRequest, thunkAPI) => {
     const state = thunkAPI.getState() as RootState;
     if (!getIsOnlineGame(state)) return;
     socket.emit(SocketEvents.makeMove, { gameId: getGameId(state), move });
@@ -98,7 +76,7 @@ export const sendMove = createAsyncThunk(
  */
 export const playMove =
   (
-    attempt: MoveAttempt,
+    attempt: MoveRequest,
   ): ThunkAction<Move | null, RootState, unknown, UnknownAction> =>
   (dispatch, getState) => {
     if (getIsEndgame(getState())) return null;

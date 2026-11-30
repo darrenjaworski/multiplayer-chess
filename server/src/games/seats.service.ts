@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { GameSummary, toSummary } from './game-state';
-import type { PreferredColor } from './validation';
+import type { PreferredColor } from '../../../contract/contract';
 
 export type { GameSummary } from './game-state';
-export type { PreferredColor } from './validation';
+export type { PreferredColor } from '../../../contract/contract';
 
 export type Color = 'w' | 'b';
 

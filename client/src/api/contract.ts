@@ -1,7 +1,6 @@
 /**
- * Limits the client shares with the server. contract/contract.json is the
- * source of truth; src/contract/__tests__/contract.test.tsx fails if these drift.
+ * The client/server contract (event names, payloads, limits), shared with
+ * the server from contract/contract.ts at the repository root. Client code
+ * imports it through this module.
  */
-
-/** Longest player name the server accepts. */
-export const MAX_NAME_LENGTH = 30;
+export * from "../../../contract/contract";

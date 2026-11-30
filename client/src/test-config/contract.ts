@@ -1,7 +1,7 @@
-import contractJson from "../../../contract/contract.json";
+import { examples } from "../../../contract/examples";
 
-/** The shared contract at the repository root; see contract/README.md. */
-export const contract: any = contractJson;
+/** The contract's example payloads; see contract/README.md. */
+export { examples };
 
 /**
  * Lists how `actual` differs from a contract `example`; empty when it
@@ -11,7 +11,7 @@ export const contract: any = contractJson;
 export function contractMismatches(
   actual: unknown,
   example: unknown,
-  optional: string[] = [],
+  optional: readonly string[] = [],
   path = "$",
   topLevel = true,
 ): string[] {
@@ -65,7 +65,12 @@ export function socketMismatches(
   event: string,
   payload: unknown,
 ) {
-  const entry = contract.socket[direction][event];
+  const entries: Record<
+    string,
+    { example: unknown; optional?: readonly string[] }
+  > = examples[direction];
+  // Typed as possibly missing: `event` comes from the caller.
+  const entry = entries[event] as (typeof entries)[string] | undefined;
   if (!entry) return [`${event}: not in the contract`];
   return contractMismatches(payload, entry.example, entry.optional ?? []);
 }

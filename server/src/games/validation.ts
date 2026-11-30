@@ -4,35 +4,22 @@
  * Rejecting non-strings here also stops query-operator injection such as
  * `gameId: { $ne: '' }` before anything reaches MongoDB.
  */
+import {
+  GameRefPayload,
+  JoinGamePayload,
+  MAX_NAME_LENGTH,
+  MakeMovePayload,
+  MoveRequest,
+  PREFERRED_COLORS,
+  PROMOTION_PIECES,
+  PreferredColor,
+} from '../../../contract/contract';
 
-export const MAX_NAME_LENGTH = 30;
 const MAX_TOKEN_LENGTH = 100;
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SQUARE = /^[a-h][1-8]$/;
-export const PROMOTION_PIECES = ['q', 'r', 'b', 'n'] as const;
-export const PREFERRED_COLORS = ['white', 'black'] as const;
-
-export type PreferredColor = (typeof PREFERRED_COLORS)[number];
-
-export interface JoinGameRequest {
-  gameId: string;
-  playerName: string;
-  preferredColor?: PreferredColor;
-  seatToken?: string;
-}
-
-export interface MoveRequest {
-  from: string;
-  to: string;
-  promotion?: (typeof PROMOTION_PIECES)[number];
-}
-
-export interface MakeMoveRequest {
-  gameId: string;
-  move: MoveRequest;
-}
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -40,7 +27,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 export const isGameId = (value: unknown): value is string =>
   typeof value === 'string' && UUID.test(value);
 
-export function parseJoinGame(body: unknown): JoinGameRequest | null {
+export function parseJoinGame(body: unknown): JoinGamePayload | null {
   if (!isObject(body) || !isGameId(body.gameId)) return null;
   if (typeof body.playerName !== 'string') return null;
 
@@ -71,7 +58,7 @@ export function parseJoinGame(body: unknown): JoinGameRequest | null {
   };
 }
 
-export function parseMakeMove(body: unknown): MakeMoveRequest | null {
+export function parseMakeMove(body: unknown): MakeMovePayload | null {
   if (!isObject(body) || !isGameId(body.gameId) || !isObject(body.move)) {
     return null;
   }
@@ -98,7 +85,7 @@ export function parseMakeMove(body: unknown): MakeMoveRequest | null {
 }
 
 /** A payload that only names a game: leaveGame and resign. */
-export function parseGameRef(body: unknown): { gameId: string } | null {
+export function parseGameRef(body: unknown): GameRefPayload | null {
   return isObject(body) && isGameId(body.gameId)
     ? { gameId: body.gameId }
     : null;

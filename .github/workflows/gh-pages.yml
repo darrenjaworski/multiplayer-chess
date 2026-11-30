@@ -10,6 +10,7 @@ on:
     paths:
       - "client/src/**"
       - "client/public/**"
+      - "contract/**"
   workflow_dispatch:
 
 defaults:

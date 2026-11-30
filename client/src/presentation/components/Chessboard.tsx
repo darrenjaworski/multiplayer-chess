@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
-import { Chess, Move, PieceSymbol, Square } from "chess.js";
+import { Chess, Move, Square } from "chess.js";
+import type { PromotionPiece } from "../../api/contract";
 import { useState } from "react";
 import {
   PieceDropHandlerArgs,
@@ -149,7 +150,7 @@ export const Chessboard = ({
   const commitMove = (
     sourceSquare: Square,
     targetSquare: Square,
-    promotion: PieceSymbol | null = null,
+    promotion: PromotionPiece | null = null,
     playSound: boolean = true,
   ): boolean => {
     const move = dispatch(
@@ -169,7 +170,7 @@ export const Chessboard = ({
     return true;
   };
 
-  const handlePromotionSelection = (piece: PieceSymbol) => {
+  const handlePromotionSelection = (piece: PromotionPiece) => {
     setPromotionModalOpen(false);
     const { from, to } = promotionFromTo;
     if (!from || !to) return;

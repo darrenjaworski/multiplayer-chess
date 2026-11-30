@@ -1,10 +1,7 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { examples } from '../../contract/examples';
 
-/** The shared contract at the repository root; see contract/README.md. */
-export const contract = JSON.parse(
-  readFileSync(join(__dirname, '../../contract/contract.json'), 'utf8'),
-);
+/** The contract's example payloads; see contract/README.md. */
+export { examples };
 
 /**
  * Lists how `actual` differs from a contract `example`; empty when it
@@ -17,7 +14,7 @@ export const contract = JSON.parse(
 export function contractMismatches(
   actual: unknown,
   example: unknown,
-  optional: string[] = [],
+  optional: readonly string[] = [],
   path = '$',
   topLevel = true,
 ): string[] {
@@ -65,12 +62,10 @@ export function contractMismatches(
     : [`${path}: expected ${typeof example}, got ${typeof actual}`];
 }
 
-/** The contract entry for a REST route, following `sameAs` references. */
-export function restEntry(route: string) {
-  const entry = contract.rest[route];
-  if (!entry.sameAs) return entry;
-  const target = entry.sameAs
-    .split('.')
-    .reduce((node: any, key: string) => node[key], contract);
-  return { ...target, status: entry.status };
-}
+/** The contract entry for a REST route. */
+export const restEntry = (route: keyof typeof examples.rest) =>
+  examples.rest[route] as {
+    status: number;
+    example: unknown;
+    optional?: readonly string[];
+  };

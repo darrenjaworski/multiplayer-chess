@@ -1,5 +1,5 @@
+import { MAX_NAME_LENGTH } from '../../../contract/contract';
 import {
-  MAX_NAME_LENGTH,
   isGameId,
   parseJoinGame,
   parseGameRef,

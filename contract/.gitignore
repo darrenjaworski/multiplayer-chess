@@ -1,0 +1,4 @@
+# Only TypeScript sources live here; compiled output belongs in each project's build folder.
+*.js
+*.d.ts
+*.map

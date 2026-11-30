@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { contract, contractMismatches, restEntry } from './contract';
+import { contractMismatches, examples, restEntry } from './contract';
 import { next, nextMatching, startGamesApp } from './harness';
 
 /**
@@ -17,7 +17,10 @@ describe('client/server contract (server side, over the wire)', () => {
 
   const http = () => request(harness.app.getHttpServer());
 
-  const expectRestConforms = (route: string, res: request.Response) => {
+  const expectRestConforms = (
+    route: Parameters<typeof restEntry>[0],
+    res: request.Response,
+  ) => {
     const entry = restEntry(route);
     expect(res.status).toBe(entry.status);
     expect(contractMismatches(res.body, entry.example, entry.optional)).toEqual(
@@ -87,7 +90,10 @@ describe('client/server contract (server side, over the wire)', () => {
     expectRestConforms('GET /games/:id', await http().get(`/games/${gameId}`));
 
     // Every message the server sent matches its contract entry...
-    const { serverToClient } = contract.socket;
+    const serverToClient: Record<
+      string,
+      { example: unknown; optional?: readonly string[] }
+    > = examples.serverToClient;
     for (const { event, payload } of received) {
       const entry = serverToClient[event];
       expect({ event, known: entry !== undefined }).toEqual({

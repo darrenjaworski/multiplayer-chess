@@ -1,5 +1,9 @@
-import type { Color } from "chess.js";
 import React, { useEffect } from "react";
+import type {
+  InvalidMovePayload,
+  InvalidRequestPayload,
+  PlayerAssignedPayload,
+} from "../api/contract";
 import { useAppDispatch, useAppSelector } from "../state-management/hooks";
 import { getIsOnlineGame } from "../state-management/slices/game";
 import {
@@ -15,22 +19,6 @@ interface SocketIOProviderProps {
   children: React.ReactNode;
 }
 
-interface PlayerAssigned {
-  gameId: string;
-  color: Color | null;
-  seatToken?: string;
-}
-
-interface InvalidRequest {
-  event: string;
-  reason?: string;
-}
-
-interface InvalidMove {
-  gameId: string;
-  reason: string;
-}
-
 /** Feeds server events into the store while an online game is open. */
 export function SocketIOProvider({
   children,
@@ -41,7 +29,11 @@ export function SocketIOProvider({
   useEffect(() => {
     if (!isOnline) return;
 
-    const onPlayerAssigned = ({ gameId, color, seatToken }: PlayerAssigned) => {
+    const onPlayerAssigned = ({
+      gameId,
+      color,
+      seatToken,
+    }: PlayerAssignedPayload) => {
       // Sent once when this browser takes a seat; it reclaims the seat later.
       if (seatToken) setSeatToken(gameId, seatToken);
       dispatch(assignedColor(color));
@@ -49,9 +41,9 @@ export function SocketIOProvider({
     const onGameEvent = (state: ServerGameState) =>
       dispatch(receiveGameState(state));
     // The server follows a rejection with a gameEvent that resyncs the board.
-    const onInvalidMove = ({ reason }: InvalidMove) =>
+    const onInvalidMove = ({ reason }: InvalidMovePayload) =>
       console.warn(`move rejected by server: ${reason}`);
-    const onInvalidRequest = ({ event, reason }: InvalidRequest) =>
+    const onInvalidRequest = ({ event, reason }: InvalidRequestPayload) =>
       console.warn(`server rejected ${event}${reason ? `: ${reason}` : ""}`);
 
     socket.on(SocketEvents.playerAssigned, onPlayerAssigned);

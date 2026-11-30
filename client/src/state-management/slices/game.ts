@@ -1,4 +1,5 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import type { ContractMove, GameResult } from "../../api/contract";
 import type { Color, Move, Piece } from "chess.js";
 import { Chess, DEFAULT_POSITION as startingFEN } from "chess.js";
 import { RootState } from "./../store";
@@ -43,19 +44,6 @@ export enum GameTypes {
   humanVsAi,
   humanVsHumanRemote,
   observer,
-}
-
-export const RESULT_REASONS = [
-  "checkmate",
-  "stalemate",
-  "draw",
-  "resignation",
-] as const;
-
-/** How a game ended. `winner` is null for draws. Mirrors the server's GameResult. */
-export interface GameResult {
-  winner: Color | null;
-  reason: (typeof RESULT_REASONS)[number];
 }
 
 /** A finished game's outcome, including local-only timeouts. */
@@ -107,7 +95,7 @@ export interface UpdateGamePayload {
 export const WAITING_FOR_OPPONENT = "waiting for opponent…";
 
 export interface SyncRemoteGamePayload {
-  history: Move[];
+  history: ContractMove[];
   whitePlayer?: string;
   blackPlayer?: string;
   /** The seat this client holds, or null when spectating. */
@@ -159,7 +147,8 @@ export const toPlainMove = (move: Move): Move => {
 const plainHistory = (game: Chess): Move[] =>
   game.history({ verbose: true }).map(toPlainMove);
 
-const replay = (history: Move[]) => {
+/** Rebuilds a position by replaying moves; only their SAN is needed. */
+const replay = (history: Pick<ContractMove, "san">[]) => {
   const game = new Chess();
   history.forEach((move) => game.move(move.san));
   return game;
@@ -415,3 +404,5 @@ export const getIsColorInCheckMate = (color: Color) =>
       return false;
     },
   );
+
+export type { GameResult } from "../../api/contract";
