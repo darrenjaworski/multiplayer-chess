@@ -113,4 +113,10 @@ A flat `routes` array with no nesting and no route actions: `/` (start), `/local
 
 ### Committing style
 
-Please use conventional commits to commit code.
+Use conventional commits (`type(scope): summary`, with scope `client`, `server` or `contract`). Keep the discipline on every commit:
+
+- Subject in the imperative, lower case, no trailing period.
+- One logical change per commit. Don't mix features, fixes and docs.
+- For anything non-trivial, add a body that says why the change was made, not just what changed. Note how it was verified.
+- Run the relevant checks (`npm run client:checks` / `npm run server:checks`) before committing.
+- Keep the attribution trailers the session provides.
