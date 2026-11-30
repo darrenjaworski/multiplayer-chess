@@ -37,4 +37,5 @@ jobs:
       - run: npm run lint:check
       - run: npm run tsc
       - run: npm test
+      - run: npm run test:e2e
       - run: npm run build

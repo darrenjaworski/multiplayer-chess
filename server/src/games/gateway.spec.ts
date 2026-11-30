@@ -490,6 +490,25 @@ describe('Gateway', () => {
       );
     });
 
+    it('rejects a move once the game has expired from the database', async () => {
+      delete games[GAME];
+      await move(alice, { from: 'e2', to: 'e4' });
+
+      expect(lastEmit(alice, 'invalidMove')).toEqual(
+        expect.objectContaining({ reason: 'game not found' }),
+      );
+    });
+
+    it('rejects a resignation once the game has expired from the database', async () => {
+      delete games[GAME];
+      await gateway.onResign({ gameId: GAME }, bob as unknown as Socket);
+
+      expect(lastEmit(bob, 'invalidRequest')).toEqual({
+        event: 'resign',
+        reason: 'game not found',
+      });
+    });
+
     it('lets players alternate turns', async () => {
       await move(alice, { from: 'e2', to: 'e4' });
       await move(bob, { from: 'e7', to: 'e5' });

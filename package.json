@@ -10,7 +10,7 @@
     "client:checks": "cd client && npm run lint && npm run tsc && npm run test:report",
     "server:all": "npm run server:install && npm run server:checks",
     "server:install": "cd server && npm i",
-    "server:checks": "cd server && npm run lint:check && npm run tsc && npm test"
+    "server:checks": "cd server && npm run lint:check && npm run tsc && npm test && npm run test:e2e"
   },
   "repository": {
     "type": "git",
