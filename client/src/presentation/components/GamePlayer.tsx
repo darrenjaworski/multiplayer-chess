@@ -68,12 +68,16 @@ const ResignButton = styled.button`
   border: none;
   background: none;
   cursor: pointer;
-  color: ${(props) => props.theme.colors.secondary};
+  /* A white flag of surrender. The thin dark outline keeps it visible on
+     the light theme's near-white background. */
+  color: #ffffff;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 0.5px #000);
   vertical-align: middle;
   line-height: 0;
   &:hover,
   &:focus-visible {
-    color: ${(props) => props.theme.colors.text};
+    filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 0.5px #000)
+      drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
   }
 `;
 
