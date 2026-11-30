@@ -1,69 +1,16 @@
-import { INestApplication } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
-import { Test } from '@nestjs/testing';
-import { AddressInfo } from 'net';
-import { io, Socket } from 'socket.io-client';
+import { Socket } from 'socket.io-client';
 import request from 'supertest';
-import { GamesController } from '../src/games/games.controller';
-import { Gateway } from '../src/games/gateway';
-import { SeatsService } from '../src/games/seats.service';
-import { Game } from '../src/schemas/game.schema';
+import { next, nextMatching, startGamesApp } from './harness';
 
 /**
  * Drives the real controller, gateway and seat tracking through Nest's HTTP
  * and Socket.IO layers, so routing, event names, status codes and CORS are
- * exercised the way the client uses them. Only MongoDB is replaced, by an
- * in-memory stand-in for the Mongoose model.
+ * exercised the way the client uses them. Only MongoDB is replaced.
  */
-function inMemoryGameModel() {
-  const docs = new Map<string, any>();
-  function GameModel(this: any, data: Record<string, unknown>) {
-    Object.assign(this, data);
-    this.save = async () => {
-      docs.set(this.gameId, this);
-      return this;
-    };
-  }
-  GameModel.find = async () => [...docs.values()];
-  GameModel.findOne = async ({ gameId }: { gameId: string }) =>
-    docs.get(gameId) ?? null;
-  return GameModel;
-}
-
-/** Resolves with the next payload of `event` on `socket`. */
-const next = <T = any>(socket: Socket, event: string) =>
-  new Promise<T>((resolve) => socket.once(event, resolve));
-
-/**
- * Resolves with the first payload of `event` that satisfies `matches`.
- * Joining also broadcasts gameEvent to the room, so tests wait for the
- * state they expect rather than for whichever event arrives next.
- */
-const nextMatching = <T = any>(
-  socket: Socket,
-  event: string,
-  matches: (payload: T) => boolean,
-) =>
-  new Promise<T>((resolve) => {
-    const listener = (payload: T) => {
-      if (!matches(payload)) return;
-      socket.off(event, listener);
-      resolve(payload);
-    };
-    socket.on(event, listener);
-  });
-
 describe('Games API (e2e)', () => {
-  let app: INestApplication;
-  let url: string;
-  const sockets: Socket[] = [];
-
-  const connect = async () => {
-    const socket = io(url, { transports: ['websocket'], forceNew: true });
-    sockets.push(socket);
-    await next(socket, 'connect');
-    return socket;
-  };
+  let harness: Awaited<ReturnType<typeof startGamesApp>>;
+  let app: Awaited<ReturnType<typeof startGamesApp>>['app'];
+  const connect = () => harness.connect();
 
   const createGame = async () =>
     (await request(app.getHttpServer()).post('/games').expect(201)).body
@@ -82,26 +29,11 @@ describe('Games API (e2e)', () => {
   };
 
   beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({
-      controllers: [GamesController],
-      providers: [
-        Gateway,
-        SeatsService,
-        { provide: getModelToken(Game.name), useValue: inMemoryGameModel() },
-      ],
-    }).compile();
-
-    app = moduleRef.createNestApplication();
-    app.enableCors();
-    await app.listen(0);
-    const { port } = app.getHttpServer().address() as AddressInfo;
-    url = `http://localhost:${port}`;
+    harness = await startGamesApp();
+    app = harness.app;
   });
 
-  afterEach(async () => {
-    sockets.splice(0).forEach((socket) => socket.close());
-    await app.close();
-  });
+  afterEach(() => harness.close());
 
   describe('REST', () => {
     it('creates a game and returns it by id', async () => {

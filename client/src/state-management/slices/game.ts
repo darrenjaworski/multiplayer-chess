@@ -45,10 +45,17 @@ export enum GameTypes {
   observer,
 }
 
+export const RESULT_REASONS = [
+  "checkmate",
+  "stalemate",
+  "draw",
+  "resignation",
+] as const;
+
 /** How a game ended. `winner` is null for draws. Mirrors the server's GameResult. */
 export interface GameResult {
   winner: Color | null;
-  reason: "checkmate" | "stalemate" | "draw" | "resignation";
+  reason: (typeof RESULT_REASONS)[number];
 }
 
 /** A finished game's outcome, including local-only timeouts. */

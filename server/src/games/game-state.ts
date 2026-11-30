@@ -11,10 +11,17 @@ export interface GameSummary {
   blackPlayer?: string;
 }
 
+export const RESULT_REASONS = [
+  'checkmate',
+  'stalemate',
+  'draw',
+  'resignation',
+] as const;
+
 /** How a finished game ended. `winner` is null for draws. */
 export interface GameResult {
   winner: 'w' | 'b' | null;
-  reason: 'checkmate' | 'stalemate' | 'draw' | 'resignation';
+  reason: (typeof RESULT_REASONS)[number];
 }
 
 /** Full game state. Returned by GET /games/:id and broadcast as gameEvent. */

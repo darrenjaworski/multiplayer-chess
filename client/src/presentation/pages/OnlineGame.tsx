@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { MAX_NAME_LENGTH } from "../../api/contract";
 import { useJoinGame } from "../../hooks/useJoinGame";
 import { useAppDispatch, useAppSelector } from "../../state-management/hooks";
 import {
@@ -11,9 +12,6 @@ import {
 import { getPlayerName, setPlayerName } from "../../storage/player";
 import { Button } from "../atoms/Button";
 import { GameBoard } from "../components/GameBoard";
-
-/** Matches the server's limit in server/src/games/validation.ts. */
-const MAX_NAME_LENGTH = 30;
 
 interface OnlineGameState {
   playerName?: string;

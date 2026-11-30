@@ -9,11 +9,13 @@ on:
     branches: [main]
     paths:
       - "client/**"
+      - "contract/**"
       - ".nvmrc"
       - ".github/workflows/client-static-checks.yml"
   pull_request:
     paths:
       - "client/**"
+      - "contract/**"
       - ".nvmrc"
       - ".github/workflows/client-static-checks.yml"
   workflow_dispatch:

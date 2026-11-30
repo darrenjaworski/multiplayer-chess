@@ -60,6 +60,10 @@ CI runs the same checks (`.github/workflows/client-static-checks.yml`, `server-s
 
 Design rules: the server keeps a RESTful API, with Socket.IO used only where seat ownership must be tied to a live connection. The client keeps the simplest flat routing, with paths that mirror the REST resources.
 
+### Client/server contract (`contract/`)
+
+`contract/contract.json` is the single description of every Socket.IO event in each direction, the REST responses, and the shared limits (name length, colours, promotion pieces, result reasons). Each side keeps its own TypeScript types and constants (`server/src/games/validation.ts`, `game-state.ts`; `client/src/api/contract.ts`, `SocketEvents`), and contract tests on both sides fail on drift: `server/src/contract.spec.ts`, `server/test/contract.e2e-spec.ts` (checks every message a real game sends) and `client/src/contract/__tests__/contract.test.tsx`. Change the spec and both sides together; CI runs both projects when `contract/` changes. Matching rules are in `contract/README.md`.
+
 ### Server API (`server/src/games/`)
 
 REST, in `games.controller.ts`:

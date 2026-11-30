@@ -29,6 +29,8 @@ export const SocketEvents = {
   gameEvent: "gameEvent",
   playerAssigned: "playerAssigned",
   invalidMove: "invalidMove",
+  /** A payload failed the server's validation; carries the event name. */
+  invalidRequest: "invalidRequest",
   gameNotFound: "gameNotFound",
   /** Payload-free hint to refetch GET /games?status=open. */
   openGamesChanged: "openGamesChanged",

@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { MAX_NAME_LENGTH } from "../../api/contract";
 import { createGame } from "../../api/games";
 import { OpenGame, useOpenGames } from "../../hooks/useOpenGames";
 import {
@@ -131,6 +132,7 @@ export const OpenGames = () => {
         <input
           id="open-games-player-name"
           value={playerName}
+          maxLength={MAX_NAME_LENGTH}
           onChange={(e) => setPlayerName(e.target.value)}
           placeholder="Enter your name to play"
         />

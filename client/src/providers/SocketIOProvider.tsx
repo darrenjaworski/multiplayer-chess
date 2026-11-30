@@ -21,6 +21,11 @@ interface PlayerAssigned {
   seatToken?: string;
 }
 
+interface InvalidRequest {
+  event: string;
+  reason?: string;
+}
+
 interface InvalidMove {
   gameId: string;
   reason: string;
@@ -46,15 +51,19 @@ export function SocketIOProvider({
     // The server follows a rejection with a gameEvent that resyncs the board.
     const onInvalidMove = ({ reason }: InvalidMove) =>
       console.warn(`move rejected by server: ${reason}`);
+    const onInvalidRequest = ({ event, reason }: InvalidRequest) =>
+      console.warn(`server rejected ${event}${reason ? `: ${reason}` : ""}`);
 
     socket.on(SocketEvents.playerAssigned, onPlayerAssigned);
     socket.on(SocketEvents.gameEvent, onGameEvent);
     socket.on(SocketEvents.invalidMove, onInvalidMove);
+    socket.on(SocketEvents.invalidRequest, onInvalidRequest);
 
     return () => {
       socket.off(SocketEvents.playerAssigned, onPlayerAssigned);
       socket.off(SocketEvents.gameEvent, onGameEvent);
       socket.off(SocketEvents.invalidMove, onInvalidMove);
+      socket.off(SocketEvents.invalidRequest, onInvalidRequest);
     };
   }, [isOnline, dispatch]);
 

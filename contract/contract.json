@@ -1,0 +1,94 @@
+{
+  "$comment": "The client/server contract. Both projects test their code against this file; see contract/README.md.",
+  "constants": {
+    "maxPlayerNameLength": 30,
+    "colors": ["w", "b"],
+    "preferredColors": ["white", "black"],
+    "promotionPieces": ["q", "r", "b", "n"],
+    "resultReasons": ["checkmate", "stalemate", "draw", "resignation"]
+  },
+  "socket": {
+    "clientToServer": {
+      "joinGame": {
+        "example": {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "playerName": "Alice",
+          "preferredColor": "white",
+          "seatToken": "Q2hlc3Mtc2VhdC10b2tlbi1leGFtcGxl"
+        },
+        "optional": ["preferredColor", "seatToken"]
+      },
+      "leaveGame": {
+        "example": { "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778" }
+      },
+      "makeMove": {
+        "example": {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "move": { "from": "e2", "to": "e4" }
+        }
+      },
+      "resign": {
+        "example": { "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778" }
+      }
+    },
+    "serverToClient": {
+      "gameEvent": {
+        "example": {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "history": [{ "color": "w", "from": "e2", "to": "e4", "san": "e4" }],
+          "whitePlayer": "Alice",
+          "blackPlayer": "Bob",
+          "result": { "winner": "w", "reason": "resignation" }
+        },
+        "optional": ["whitePlayer", "blackPlayer", "result"]
+      },
+      "playerAssigned": {
+        "example": {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "color": "w",
+          "seatToken": "Q2hlc3Mtc2VhdC10b2tlbi1leGFtcGxl"
+        },
+        "optional": ["seatToken"]
+      },
+      "invalidMove": {
+        "example": {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "move": { "from": "e7", "to": "e5" },
+          "reason": "not your turn"
+        }
+      },
+      "invalidRequest": {
+        "example": { "event": "resign", "reason": "no opponent yet" },
+        "optional": ["reason"]
+      },
+      "gameNotFound": {
+        "example": { "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778" }
+      },
+      "openGamesChanged": {
+        "example": null
+      }
+    }
+  },
+  "rest": {
+    "POST /games": {
+      "status": 201,
+      "example": { "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778" },
+      "optional": ["whitePlayer", "blackPlayer"]
+    },
+    "GET /games?status=open": {
+      "status": 200,
+      "example": [
+        {
+          "gameId": "3c6012dd-8a8a-478c-ad93-d869a3bdf778",
+          "whitePlayer": "Alice"
+        }
+      ],
+      "optional": ["whitePlayer", "blackPlayer"]
+    },
+    "GET /games/:id": {
+      "status": 200,
+      "sameAs": "socket.serverToClient.gameEvent"
+    }
+  }
+}

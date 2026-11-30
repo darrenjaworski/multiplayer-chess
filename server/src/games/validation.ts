@@ -11,10 +11,10 @@ const MAX_TOKEN_LENGTH = 100;
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SQUARE = /^[a-h][1-8]$/;
-const PROMOTIONS = ['q', 'r', 'b', 'n'] as const;
-const COLORS = ['white', 'black'] as const;
+export const PROMOTION_PIECES = ['q', 'r', 'b', 'n'] as const;
+export const PREFERRED_COLORS = ['white', 'black'] as const;
 
-export type PreferredColor = (typeof COLORS)[number];
+export type PreferredColor = (typeof PREFERRED_COLORS)[number];
 
 export interface JoinGameRequest {
   gameId: string;
@@ -26,7 +26,7 @@ export interface JoinGameRequest {
 export interface MoveRequest {
   from: string;
   to: string;
-  promotion?: (typeof PROMOTIONS)[number];
+  promotion?: (typeof PROMOTION_PIECES)[number];
 }
 
 export interface MakeMoveRequest {
@@ -50,7 +50,7 @@ export function parseJoinGame(body: unknown): JoinGameRequest | null {
   const { preferredColor, seatToken } = body;
   if (
     preferredColor !== undefined &&
-    !COLORS.includes(preferredColor as PreferredColor)
+    !PREFERRED_COLORS.includes(preferredColor as PreferredColor)
   ) {
     return null;
   }
@@ -80,7 +80,7 @@ export function parseMakeMove(body: unknown): MakeMoveRequest | null {
   if (typeof to !== 'string' || !SQUARE.test(to)) return null;
   if (
     promotion !== undefined &&
-    !PROMOTIONS.includes(promotion as MoveRequest['promotion'])
+    !PROMOTION_PIECES.includes(promotion as MoveRequest['promotion'])
   ) {
     return null;
   }
