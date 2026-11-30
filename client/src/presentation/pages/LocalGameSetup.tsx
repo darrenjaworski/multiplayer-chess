@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import { useState } from "react";
 import { useAppDispatch } from "../../state-management/hooks";
 import {
+  PlayerType,
   resetGame,
   updateMode,
   updatePlayers,
@@ -39,8 +40,18 @@ export function LocalGameSetup({ onStart }: LocalGameSetupProps) {
     dispatch(resetGame());
     dispatch(
       updatePlayers([
-        { username: whiteName, eloScore: 1, color: "w", type: 0 },
-        { username: blackName, eloScore: 2, color: "b", type: 0 },
+        {
+          username: whiteName.trim(),
+          eloScore: 1,
+          color: "w",
+          type: PlayerType.humanLocal,
+        },
+        {
+          username: blackName.trim(),
+          eloScore: 2,
+          color: "b",
+          type: PlayerType.humanLocal,
+        },
       ]),
     );
     dispatch(updateMode(0)); // 0 = untimed

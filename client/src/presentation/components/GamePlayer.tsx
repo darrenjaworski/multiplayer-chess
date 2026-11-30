@@ -30,17 +30,35 @@ interface GamePlayerProps {
   onResign?: () => void;
 }
 
+// Every row keeps the same height whatever it shows (a blank or long name,
+// turn and resign icons, check, captured pieces), so the board never moves.
 const PlayerContainer = styled.div`
   color: steelblue;
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  overflow: hidden;
 `;
 
 const PlayerName = styled.div`
+  min-width: 0;
   > h2 {
     margin: 0;
+    /* One fixed line, even when the name is blank or the icons change. */
+    height: 1.75rem;
+    line-height: 1.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  > span {
+    display: block;
+    height: 1.25rem;
+    line-height: 1.25rem;
   }
 `;
 
@@ -57,6 +75,7 @@ const ResignButton = styled.button`
   cursor: pointer;
   color: ${(props) => props.theme.colors.secondary};
   vertical-align: middle;
+  line-height: 0;
   &:hover,
   &:focus-visible {
     color: ${(props) => props.theme.colors.text};

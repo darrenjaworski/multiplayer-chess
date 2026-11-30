@@ -56,4 +56,24 @@ describe("LocalGameSetup", () => {
       "Bob",
     ]);
   });
+
+  it("keeps a name left blank (or only spaces) empty", async () => {
+    const { store, onStart } = renderSetup();
+    await userEvent.type(screen.getByLabelText(/white player name/i), "   ");
+    await userEvent.click(screen.getByRole("button", { name: /start game/i }));
+
+    expect(onStart).toHaveBeenCalled();
+    expect(store.getState().game.players.map((p) => p.username)).toEqual([
+      "",
+      "",
+    ]);
+  });
+
+  it("trims the names players type", async () => {
+    const { store } = renderSetup();
+    await userEvent.type(screen.getByLabelText(/white player name/i), "  Ann ");
+    await userEvent.click(screen.getByRole("button", { name: /start game/i }));
+
+    expect(store.getState().game.players[0].username).toBe("Ann");
+  });
 });
