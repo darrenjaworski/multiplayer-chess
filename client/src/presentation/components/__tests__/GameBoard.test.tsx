@@ -33,28 +33,22 @@ describe("game board", () => {
     expect(p2Name).toHaveTextContent(initialState.players[1].username);
   });
 
-  it("shows the player elo rankings", () => {
+  it("shows no player ratings (there is no rating data yet)", () => {
     renderComponentWithStore(<GameBoard />);
 
-    const players = screen.getAllByTestId("player-ranking");
-    const p1Elo = players[1];
-    const p2Elo = players[0];
-
-    expect(p1Elo).toHaveTextContent(String(initialState.players[0].eloScore));
-    expect(p2Elo).toHaveTextContent(String(initialState.players[1].eloScore));
+    expect(screen.queryByText(/elo/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("player-ranking")).not.toBeInTheDocument();
   });
 
   it("shows the correct orientation of the board for the player", () => {
     const players: Player[] = [
       {
         username: "darren-b",
-        eloScore: 1,
         color: "b",
         type: PlayerType.humanLocal,
       },
       {
         username: "darren-w",
-        eloScore: 1,
         color: "w",
         type: PlayerType.humanRemote,
       },

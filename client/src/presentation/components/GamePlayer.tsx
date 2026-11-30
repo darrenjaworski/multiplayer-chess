@@ -55,11 +55,6 @@ const PlayerName = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  > span {
-    display: block;
-    height: 1.25rem;
-    line-height: 1.25rem;
-  }
 `;
 
 const TurnIcon = styled(FaChessKnight)`
@@ -93,7 +88,7 @@ const ConfirmationButtons = styled.div`
 
 export const GamePlayer = (props: GamePlayerProps) => {
   const { player, canUndo = false, canResign = false, onResign } = props;
-  const { username, eloScore, color: piecesColor } = player;
+  const { username, color: piecesColor } = player;
 
   const [confirmResign, setConfirmResign] = useState(false);
 
@@ -149,7 +144,6 @@ export const GamePlayer = (props: GamePlayerProps) => {
           )}
           {isPlayersTurn && <TurnIcon data-testid={"player-turn-indicator"} />}
         </h2>
-        <span data-testid="player-ranking">Elo: {eloScore}</span>
       </PlayerName>
       <PlayerCapturedPieces piecesColor={piecesColor} />
       {mode === GameModes.untimed && canUndo && (

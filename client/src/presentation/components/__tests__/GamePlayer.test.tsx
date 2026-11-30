@@ -15,7 +15,6 @@ describe("GamePlayer", () => {
   it("shows icon when is players turn", () => {
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "b",
     } as Player;
     const blacksTurnStore = createStoreWithBlackTurn();
@@ -28,7 +27,6 @@ describe("GamePlayer", () => {
   it("should not show icon when players turn is not active", () => {
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "b",
     } as Player;
 
@@ -40,7 +38,6 @@ describe("GamePlayer", () => {
   it("undoes the last move when the player has just moved", async () => {
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "w",
     } as Player;
     // White just played Rxh2, so it is black's turn and white may undo.
@@ -59,7 +56,6 @@ describe("GamePlayer", () => {
   it("disables undo on the player's own turn", () => {
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "b",
     } as Player;
     renderComponentWithStore(
@@ -71,7 +67,7 @@ describe("GamePlayer", () => {
   });
 
   it("hides undo when it isn't allowed", () => {
-    const player = { username: "x", eloScore: 1, color: "w" } as Player;
+    const player = { username: "x", color: "w" } as Player;
     renderComponentWithStore(
       <GamePlayer player={player} />,
       createStoreWithHistory(),
@@ -87,7 +83,6 @@ describe("GamePlayer", () => {
 
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "w",
     } as Player;
 
@@ -105,7 +100,6 @@ describe("GamePlayer", () => {
 
     const player = {
       username: "darrenjaws",
-      eloScore: 10,
       color: "w",
     } as Player;
 

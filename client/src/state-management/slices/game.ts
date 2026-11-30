@@ -20,7 +20,6 @@ export enum PlayerType {
 
 export interface Player {
   username: string;
-  eloScore: number;
   color: Color;
   type: PlayerType;
 }
@@ -77,8 +76,8 @@ export const initialState: GameState = {
   history: [],
   playerClockHistory: [],
   players: [
-    { username: "foo", eloScore: 1, color: "w", type: PlayerType.humanLocal },
-    { username: "bar", eloScore: 2, color: "b", type: PlayerType.humanLocal },
+    { username: "foo", color: "w", type: PlayerType.humanLocal },
+    { username: "bar", color: "b", type: PlayerType.humanLocal },
   ],
   mode: GameModes.untimed,
   type: GameTypes.humanVsHumanLocal,
@@ -160,7 +159,6 @@ const remotePlayer = (
   localColor: Color | null,
 ): Player => ({
   username: username || WAITING_FOR_OPPONENT,
-  eloScore: 0,
   color,
   type: color === localColor ? PlayerType.humanLocal : PlayerType.humanRemote,
 });

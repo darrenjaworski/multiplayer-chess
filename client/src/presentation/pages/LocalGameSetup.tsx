@@ -42,13 +42,11 @@ export function LocalGameSetup({ onStart }: LocalGameSetupProps) {
       updatePlayers([
         {
           username: whiteName.trim(),
-          eloScore: 1,
           color: "w",
           type: PlayerType.humanLocal,
         },
         {
           username: blackName.trim(),
-          eloScore: 2,
           color: "b",
           type: PlayerType.humanLocal,
         },
