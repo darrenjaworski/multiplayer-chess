@@ -70,34 +70,27 @@
 - ✅ show history of moves from game
   - ✅ show all moves listed out for a game
   - ✅ show ticker above game that displays pgn
-- 🟡 basic design
+- ✅ basic design
   - ✅ themes (light, dark)
   - ✅ color palette for board and pieces (3 presets)
   - ✅ board theme switcher
-  - 🟡 add sound effects to player piece moves, captures. end game, check, promotion.
+  - ✅ add sound effects to player piece moves, captures. end game, check, promotion.
   - ✅ mobile friendly
-- 🟡 chess match against another online player or computer
+- ✅ chess match against another online player or computer
   - ✅ api for websockets
   - api for chess AI
   - ✅ frontend client can update via websocket server
-  - ✅ resign an online game
-    - ✅ server records the game's status and result (in progress, checkmate, stalemate, draw, resigned)
-    - ✅ a `resign` socket event, accepted only from a seated player of a game in progress
-    - ✅ both players see who won and why; moves after the game ends are rejected
-    - ✅ replaces the local-only forfeit flag in online games
-- chess match against AI
+  - ✅ resign an online game - ✅ server records the game's status and result (in progress, checkmate, stalemate, draw, resigned) - ✅ a `resign` socket event, accepted only from a seated player of a game in progress - ✅ both players see who won and why; moves after the game ends are rejected - ✅ replaces the local-only forfeit flag in online games
+    🟡 chess match against AI
   - computer does random move
   - computer does simplistic algorithm to determine move
-- chess matches against any number of players
+    🟡 chess matches against any number of players
   - users can sign up
-  - users can search for a match
+    ✅ users can search for a match
   - users are paired (matchmaking)
-- setup infrastructure and code pipeline
-  - applications are built and deployed
-- setup domain and deploy
-  - DNS
 - advanced AI
   - simplistic alphazero
+- netlify CICD
 
 ---
 
@@ -137,7 +130,6 @@
 
 - render the chessboard next time
 - setup vscode:
-
   - gitbash=default terminal
   - setup default git editor
   - lite tutorial on vscode (navigation and tips)
