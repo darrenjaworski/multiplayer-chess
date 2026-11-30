@@ -6,7 +6,7 @@ interface SettingsState {
 }
 
 export const initialState: SettingsState = {
-  soundEffects: true,
+  soundEffects: false,
 };
 
 export const SettingsSlice = createSlice({

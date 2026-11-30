@@ -13,18 +13,26 @@ const renderSettings = () => {
 };
 
 describe("settings controls", () => {
-  it("turns sound effects off and back on", async () => {
+  it("starts with sound effects off", () => {
     const store = renderSettings();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "turn sound effects off" }),
-    );
     expect(store.getState().settings.soundEffects).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "turn sound effects on" }),
+    ).toBeInTheDocument();
+  });
+
+  it("turns sound effects on and back off", async () => {
+    const store = renderSettings();
 
     await userEvent.click(
       screen.getByRole("button", { name: "turn sound effects on" }),
     );
     expect(store.getState().settings.soundEffects).toBe(true);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "turn sound effects off" }),
+    );
+    expect(store.getState().settings.soundEffects).toBe(false);
   });
 
   it("cycles through every dark board theme and wraps around", async () => {

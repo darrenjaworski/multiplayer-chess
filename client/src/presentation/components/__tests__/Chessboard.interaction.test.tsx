@@ -42,6 +42,13 @@ const drop = (sourceSquare: string, targetSquare: string | null) => {
   return accepted;
 };
 
+/** A store with sound effects switched on (they default to off). */
+const soundOnStore = () => {
+  const store = createRealStore();
+  store.dispatch(playSounds(true));
+  return store;
+};
+
 const renderBoard = (store = createRealStore()) => {
   renderComponentWithStore(<Chessboard />, store);
   return store;
@@ -56,7 +63,7 @@ describe("Chessboard interactions", () => {
   });
 
   it("plays a legal drop and its move sound", () => {
-    const store = renderBoard();
+    const store = renderBoard(soundOnStore());
 
     expect(drop("e2", "e4")).toBe(true);
 
@@ -65,7 +72,7 @@ describe("Chessboard interactions", () => {
   });
 
   it("rejects an illegal drop without a sound", () => {
-    const store = renderBoard();
+    const store = renderBoard(soundOnStore());
 
     expect(drop("e2", "e5")).toBe(false);
 
@@ -79,7 +86,7 @@ describe("Chessboard interactions", () => {
   });
 
   it("plays the capture sound for a capture", () => {
-    const store = createRealStore();
+    const store = soundOnStore();
     playSans(store, "e4", "d5");
     renderBoard(store);
 
@@ -89,10 +96,8 @@ describe("Chessboard interactions", () => {
     expect(played).toEqual([pieceCaptureSound]);
   });
 
-  it("stays quiet when sound effects are off", () => {
-    const store = createRealStore();
-    store.dispatch(playSounds(false));
-    renderBoard(store);
+  it("stays quiet by default, with sound effects off", () => {
+    renderBoard();
 
     drop("e2", "e4");
 

@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { playSounds } from "../../../state-management/slices/settings";
 import { createRealStore } from "../../../test-config/realStore";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
 import { piecePromotionSound } from "../../soundEffects";
@@ -22,13 +23,15 @@ describe("PromotionModal", () => {
     async (index, piece) => {
       played.length = 0;
       const promotePiece = vi.fn();
+      const store = createRealStore();
+      store.dispatch(playSounds(true)); // sound effects default to off
       renderComponentWithStore(
         <PromotionModal
           isOpen
           handleClose={vi.fn()}
           promotePiece={promotePiece}
         />,
-        createRealStore(),
+        store,
       );
 
       const choices = screen
