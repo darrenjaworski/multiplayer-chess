@@ -1,88 +1,46 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BoardOptions } from "../../@types/BoardTheme";
-import { generateTheme } from "../generateTheme";
+import { PIECE_COLORS, generateTheme } from "../generateTheme";
 
-describe("generate theme", () => {
-  it("should generate a valid theme object", () => {
-    const options: BoardOptions = {
-      darkPieces: "#343a40",
-      lightPieces: "#adb5bd",
-      darkSquareBackground: "#6c757d",
-      lightSquareBackground: "#f8f9fa",
-      iconType: "Fa",
-    };
+const options: BoardOptions = {
+  lightSquare: "#f8f9fa",
+  darkSquare: "#6c757d",
+  coordOnLight: "#34495E",
+  coordOnDark: "#FFFFFF",
+};
 
-    const actualTheme = generateTheme(options);
+describe("generateTheme", () => {
+  it("maps square and coordinate colours from the board's options", () => {
+    const theme = generateTheme(options);
 
-    const expectedThemeColors = {
-      colors: {
-        darkPieces: "#343a40",
-        darkSquare: "#6c757d",
-        lightPieces: "#adb5bd",
-        lightSquare: "#f8f9fa",
-      },
-      customDarkSquareStyle: {
-        backgroundColor: "#6c757d",
-      },
-      customLightSquareStyle: {
-        backgroundColor: "#f8f9fa",
-      },
-    };
-
-    const actualThemeColors = {
-      colors: { ...actualTheme.colors },
-      customDarkSquareStyle: { ...actualTheme.customDarkSquareStyle },
-      customLightSquareStyle: { ...actualTheme.customLightSquareStyle },
-    };
-
-    expect(actualThemeColors).toEqual(expectedThemeColors);
-
-    const WhiteKing = actualTheme.customPieces.wK;
-
-    render(<WhiteKing />);
-
-    expect(screen.getByTestId("light-king")).toBeInTheDocument();
+    expect(theme.customLightSquareStyle).toEqual({
+      backgroundColor: "#f8f9fa",
+    });
+    expect(theme.customDarkSquareStyle).toEqual({ backgroundColor: "#6c757d" });
+    expect(theme.notation).toEqual({
+      onDarkSquare: { color: "#FFFFFF" },
+      onLightSquare: { color: "#34495E" },
+    });
   });
 
-  it("should handle all icon types", () => {
-    const options: BoardOptions = {
-      darkPieces: "#343a40",
-      lightPieces: "#adb5bd",
-      darkSquareBackground: "#6c757d",
-      lightSquareBackground: "#f8f9fa",
-      iconType: "Gi",
-    };
+  it("uses one ivory-and-ink piece set, outlined for contrast", () => {
+    const theme = generateTheme(options);
+    expect(theme.colors.lightPieces).toBe(PIECE_COLORS.light);
+    expect(theme.colors.darkPieces).toBe(PIECE_COLORS.dark);
+    expect(theme.colors.lightPiecesOutline).toBe(PIECE_COLORS.dark);
+    expect(theme.colors.darkPiecesOutline).toBe(PIECE_COLORS.light);
+  });
 
-    const actualTheme = generateTheme(options);
-
-    const expectedThemeColors = {
-      colors: {
-        darkPieces: "#343a40",
-        darkSquare: "#6c757d",
-        lightPieces: "#adb5bd",
-        lightSquare: "#f8f9fa",
-      },
-      customDarkSquareStyle: {
-        backgroundColor: "#6c757d",
-      },
-      customLightSquareStyle: {
-        backgroundColor: "#f8f9fa",
-      },
-    };
-
-    const actualThemeColors = {
-      colors: { ...actualTheme.colors },
-      customDarkSquareStyle: { ...actualTheme.customDarkSquareStyle },
-      customLightSquareStyle: { ...actualTheme.customLightSquareStyle },
-    };
-
-    expect(actualThemeColors).toEqual(expectedThemeColors);
-
-    const WhiteKing = actualTheme.customPieces.wK;
+  it("renders each piece with its test id", () => {
+    const theme = generateTheme(options);
+    const WhiteKing = theme.customPieces.wK;
+    const BlackQueen = theme.customPieces.bQ;
 
     render(<WhiteKing />);
+    render(<BlackQueen />);
 
     expect(screen.getByTestId("light-king")).toBeInTheDocument();
+    expect(screen.getByTestId("dark-queen")).toBeInTheDocument();
   });
 });

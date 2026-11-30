@@ -209,6 +209,8 @@ export const Chessboard = ({
             darkSquareStyle: boardTheme.customDarkSquareStyle,
             lightSquareStyle: boardTheme.customLightSquareStyle,
             pieces: boardTheme.customPieces,
+            darkSquareNotationStyle: boardTheme.notation.onDarkSquare,
+            lightSquareNotationStyle: boardTheme.notation.onLightSquare,
           }}
         />
       </BoardFrame>

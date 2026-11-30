@@ -1,12 +1,12 @@
 import { BoardOptions } from "../@types/BoardTheme";
 import { generateTheme } from "./generateTheme";
 
+/** Blue slate on misty blue. Closest to the original default. */
 const midnightOptions: BoardOptions = {
-  darkPieces: "#1f363d",
-  lightPieces: "#cfe0c3",
-  darkSquareBackground: "#40798c",
-  lightSquareBackground: "#70a9a1",
-  iconType: "Fa",
+  lightSquare: "#9DB4C8",
+  darkSquare: "#4E6A85",
+  coordOnLight: "#22313F",
+  coordOnDark: "#F1F5F9",
 };
 
 export const midnight = generateTheme(midnightOptions);

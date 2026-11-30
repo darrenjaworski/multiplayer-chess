@@ -18,11 +18,7 @@ import {
 } from "react-icons/gi";
 import { IconType } from "react-icons/lib";
 import { PieceToEnglishMap } from "../../components/GameHistory";
-import {
-  BoardOptions,
-  BoardTheme,
-  CustomPiecesColors,
-} from "../@types/BoardTheme";
+import { BoardOptions, BoardTheme } from "../@types/BoardTheme";
 
 interface IconMap {
   Fa: PieceToIcon;
@@ -76,67 +72,65 @@ const centeredInSquare = {
   justifyContent: "center",
 } as const;
 
-// TODO refactor to generate all icons so you can switch icons on the fly like other settings
+/**
+ * One piece set for every board: ivory and ink, each outlined in the other's
+ * colour like a printed set, so pieces stay visible on both square colours.
+ */
+export const PIECE_COLORS = { light: "#F7F3EA", dark: "#1C1D22" } as const;
+
+const outline = (color: string) =>
+  `drop-shadow(0 0 1px ${color}) drop-shadow(0 0 0.5px ${color})`;
+
 export const generateTheme = (options: BoardOptions): BoardTheme => {
-  const piecesColor: CustomPiecesColors = {
-    dark: options.darkPieces,
-    light: options.lightPieces,
-  };
-
-  const lightPiecesProps = {
-    size: scaleSize(),
-    color: piecesColor.light,
-  };
-  const darkPiecesProps = {
-    size: scaleSize(),
-    color: piecesColor.dark,
-  };
-
-  const customPieces = Object.keys(iconMap[options.iconType]).reduce(
-    (pieces, key) => {
-      const iconTypeKey = options.iconType;
-      const iconType = iconMap[iconTypeKey];
-      const elementTypeKey = key as Pieces;
-
-      const Element: IconType = iconType[elementTypeKey];
-
-      const isLightPiece = key.charAt(0) === "w";
-      const pieceKey = key.charAt(1).toLowerCase() as unknown as PieceSymbol;
-      const englishNameFromAbbreviation = PieceToEnglishMap[pieceKey];
-
-      const props = isLightPiece ? lightPiecesProps : darkPiecesProps;
-
-      const CustomPieceKey = key as unknown as Pieces;
-      pieces[CustomPieceKey] = () => {
-        return (
-          <div style={centeredInSquare}>
-            <Element
-              {...props}
-              data-testid={`${
-                isLightPiece ? "light" : "dark"
-              }-${englishNameFromAbbreviation}`}
-            />
-          </div>
-        );
-      };
-      return pieces;
+  const iconType = options.iconType ?? "Fa";
+  const pieceProps = {
+    light: {
+      size: scaleSize(),
+      color: PIECE_COLORS.light,
+      style: { filter: outline(PIECE_COLORS.dark) },
     },
-    {} as PieceRenderObject,
-  );
+    dark: {
+      size: scaleSize(),
+      color: PIECE_COLORS.dark,
+      style: { filter: outline(PIECE_COLORS.light) },
+    },
+  };
+
+  const customPieces = Object.keys(iconMap[iconType]).reduce((pieces, key) => {
+    const Element: IconType = iconMap[iconType][key as Pieces];
+    const isLightPiece = key.charAt(0) === "w";
+    const pieceKey = key.charAt(1).toLowerCase() as PieceSymbol;
+    const englishName = PieceToEnglishMap[pieceKey];
+    const props = isLightPiece ? pieceProps.light : pieceProps.dark;
+
+    pieces[key] = () => (
+      <div style={centeredInSquare}>
+        <Element
+          {...props}
+          data-testid={`${isLightPiece ? "light" : "dark"}-${englishName}`}
+        />
+      </div>
+    );
+    return pieces;
+  }, {} as PieceRenderObject);
 
   return {
-    customDarkSquareStyle: {
-      backgroundColor: options.darkSquareBackground,
-    },
-    customLightSquareStyle: {
-      backgroundColor: options.lightSquareBackground,
+    customDarkSquareStyle: { backgroundColor: options.darkSquare },
+    customLightSquareStyle: { backgroundColor: options.lightSquare },
+    notation: {
+      onDarkSquare: { color: options.coordOnDark },
+      onLightSquare: { color: options.coordOnLight },
     },
     customPieces,
     colors: {
-      lightPieces: piecesColor.light,
-      darkPieces: piecesColor.dark,
-      darkSquare: options.darkSquareBackground,
-      lightSquare: options.lightSquareBackground,
+      lightSquare: options.lightSquare,
+      darkSquare: options.darkSquare,
+      coordOnLight: options.coordOnLight,
+      coordOnDark: options.coordOnDark,
+      lightPieces: PIECE_COLORS.light,
+      lightPiecesOutline: PIECE_COLORS.dark,
+      darkPieces: PIECE_COLORS.dark,
+      darkPiecesOutline: PIECE_COLORS.light,
     },
   };
 };

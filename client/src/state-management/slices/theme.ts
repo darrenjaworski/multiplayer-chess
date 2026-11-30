@@ -17,7 +17,7 @@ type SelectedBoardThemePayload = keyof Boards;
 
 export const initialState: ThemeState = {
   currentMode: "dark",
-  lightBoard: "tomato",
+  lightBoard: "walnut",
   darkBoard: "midnight",
 };
 
