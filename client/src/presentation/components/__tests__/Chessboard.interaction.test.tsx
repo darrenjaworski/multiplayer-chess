@@ -19,7 +19,8 @@ const { board, played } = vi.hoisted(() => ({
   board: { options: undefined as any },
   played: [] as string[],
 }));
-vi.mock("react-chessboard", () => ({
+vi.mock("react-chessboard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-chessboard")>()),
   Chessboard: ({ options }: { options: unknown }) => {
     board.options = options;
     return <div data-testid="board-stub" />;
@@ -60,6 +61,21 @@ const sans = (store: ReturnType<typeof createRealStore>) =>
 describe("Chessboard interactions", () => {
   beforeEach(() => {
     played.length = 0;
+  });
+
+  it("lays out coordinates in the corners of each square, in a readable size", () => {
+    renderBoard();
+
+    // Only colour is set per board; position and size must come from the
+    // library defaults, or the labels collapse to zero width and vanish.
+    expect(board.options.numericNotationStyle).toMatchObject({
+      position: "absolute",
+      fontSize: expect.any(String),
+    });
+    expect(board.options.alphaNotationStyle).toMatchObject({
+      position: "absolute",
+      fontSize: expect.any(String),
+    });
   });
 
   it("plays a legal drop and its move sound", () => {

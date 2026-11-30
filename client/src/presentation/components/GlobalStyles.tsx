@@ -29,6 +29,11 @@ export const GlobalStyles = () => {
     a {
       color: ${theme.colors.secondary};
     }
+    /* Board coordinates take the colour their square sets; the global span
+       rule above would otherwise paint them in the app's text colour. */
+    [data-square] span {
+      color: inherit;
+    }
   `;
 
   return <Global styles={globalCss} />;

@@ -6,6 +6,8 @@ import {
   PieceDropHandlerArgs,
   Chessboard as ReactChessboard,
   SquareHandlerArgs,
+  defaultAlphaNotationStyle,
+  defaultNumericNotationStyle,
 } from "react-chessboard";
 import useSound from "use-sound";
 import { useAppDispatch, useAppSelector } from "../../state-management/hooks";
@@ -209,6 +211,10 @@ export const Chessboard = ({
             darkSquareStyle: boardTheme.customDarkSquareStyle,
             lightSquareStyle: boardTheme.customLightSquareStyle,
             pieces: boardTheme.customPieces,
+            // Colour comes from the board; layout (corner position, size) from
+            // the library defaults. Setting only the colour hid the labels.
+            numericNotationStyle: defaultNumericNotationStyle,
+            alphaNotationStyle: defaultAlphaNotationStyle,
             darkSquareNotationStyle: boardTheme.notation.onDarkSquare,
             lightSquareNotationStyle: boardTheme.notation.onLightSquare,
           }}
