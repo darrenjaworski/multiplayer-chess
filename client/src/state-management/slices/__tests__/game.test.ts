@@ -1,6 +1,7 @@
 import { Chess, Move } from "chess.js";
 import { describe, expect, it } from "vitest";
 import { createRealStore, playSans } from "../../../test-config/realStore";
+import { GameModes, updateMode, updatePlayerClock } from "../game";
 import {
   GameTypes,
   PlayerType,
@@ -194,6 +195,62 @@ describe("game slice", () => {
       expect(store.getState().game.players[1].username).toBe(
         "waiting for opponent…",
       );
+    });
+  });
+
+  describe("updatePlayerClock", () => {
+    // Lightning gives each player 300 seconds. The clock is recorded right
+    // after a move, with the mover's remaining time.
+    const timedGame = () => {
+      const store = createRealStore();
+      store.dispatch(updateMode(GameModes.lightning));
+      return store;
+    };
+    const elapsed = (store: ReturnType<typeof createRealStore>) =>
+      store.getState().game.playerClockHistory.map((entry) => ({
+        san: entry.history.san,
+        elapsed: entry.elapsed,
+        remaining: entry.remaining,
+      }));
+
+    it("measures a player's first move from the starting time", () => {
+      const store = timedGame();
+      playSans(store, "e4");
+      store.dispatch(updatePlayerClock(295));
+
+      expect(elapsed(store)).toEqual([
+        { san: "e4", elapsed: 5, remaining: 295 },
+      ]);
+    });
+
+    it("measures black's first move from black's own starting time", () => {
+      const store = timedGame();
+      playSans(store, "e4");
+      store.dispatch(updatePlayerClock(295)); // white took 5s
+      playSans(store, "e5");
+      store.dispatch(updatePlayerClock(290)); // black took 10s
+
+      expect(elapsed(store)[1]).toEqual({
+        san: "e5",
+        elapsed: 10,
+        remaining: 290,
+      });
+    });
+
+    it("measures later moves from the player's previous remaining time", () => {
+      const store = timedGame();
+      playSans(store, "e4");
+      store.dispatch(updatePlayerClock(295));
+      playSans(store, "e5");
+      store.dispatch(updatePlayerClock(290));
+      playSans(store, "Nf3");
+      store.dispatch(updatePlayerClock(280)); // white took 15s
+
+      expect(elapsed(store)[2]).toEqual({
+        san: "Nf3",
+        elapsed: 15,
+        remaining: 280,
+      });
     });
   });
 });

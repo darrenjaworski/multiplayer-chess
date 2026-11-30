@@ -239,32 +239,23 @@ export const GameSlice = createSlice({
       state.turn = game.turn();
       state.history = plainHistory(game);
     },
+    /** Records the clock after a move: the mover's remaining seconds. */
     updatePlayerClock: (state, action: PayloadAction<number>) => {
-      const fullClockHistory = [...state.playerClockHistory];
+      const remaining = action.payload;
+      const mover = state.turn === "w" ? "b" : "w";
+      const moversLast = state.playerClockHistory
+        .filter((entry) => entry.history.color === mover)
+        .at(-1);
+      // A player's first move is measured from the mode's starting time.
+      const before = moversLast
+        ? moversLast.remaining
+        : (GAME_MODES[state.mode].time ?? remaining);
 
-      const previousTurn = state.turn === "w" ? "b" : "w";
-
-      const playerClockHistory = fullClockHistory.filter(
-        (moveElapsed) => moveElapsed.history.color === previousTurn,
-      );
-
-      // at() is typed as possibly undefined, which it is for a first move.
-      const latestClockHistory = playerClockHistory.at(-1);
-
-      let elapsedTime = 0;
-      if (latestClockHistory) {
-        elapsedTime = latestClockHistory.remaining - action.payload;
-      } else if (fullClockHistory.length === 1) {
-        elapsedTime = fullClockHistory[0].remaining - action.payload;
-      }
-
-      const clockUpdate: MoveElapsed = {
-        history: state.history.slice(-1)[0],
-        elapsed: elapsedTime,
-        remaining: action.payload,
-      };
-
-      state.playerClockHistory = [...fullClockHistory, clockUpdate];
+      state.playerClockHistory.push({
+        history: state.history[state.history.length - 1],
+        elapsed: before - remaining,
+        remaining,
+      });
     },
     updatePlayers: (state, action: PayloadAction<Player[]>) => {
       state.players = action.payload;
