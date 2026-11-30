@@ -1,4 +1,4 @@
-import{a as e}from"./rolldown-runtime-DoHqwKmD.js";import{t,u as n}from"./react-vendor-DG2dDPiG.js";import{t as r}from"./GameBoard-BZt2P90H.js";import{P as i,R as a,W as o,c as s,j as c}from"./gameSockets-KiYg65Tt.js";import{c as l}from"./index-Cfq509ad.js";var u=e(n()),d=t(),f=o.form`
+import{a as e}from"./rolldown-runtime-DoHqwKmD.js";import{t,u as n}from"./react-vendor-DG2dDPiG.js";import{t as r}from"./GameBoard-C0UWoHnd.js";import{P as i,R as a,W as o,c as s,j as c}from"./gameSockets-CwrrI09d.js";import{c as l}from"./index-C1SxNeYr.js";var u=e(n()),d=t(),f=o.form`
   display: flex;
   flex-direction: column;
   align-items: center;
