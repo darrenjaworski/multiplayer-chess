@@ -6,7 +6,6 @@ import { createRealStore } from "../../test-config/realStore";
 import { useJoinGame } from "../useJoinGame";
 
 const { socket } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { EventEmitter } = require("events");
   const emitter = new EventEmitter();
   const outbound = vi.fn();

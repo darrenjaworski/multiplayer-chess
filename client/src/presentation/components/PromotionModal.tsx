@@ -19,9 +19,9 @@ const PromotionPieces = styled.div`
 `;
 
 interface PromotionModalProps {
-  handleClose: () => any;
+  handleClose: () => void;
   isOpen: boolean;
-  promotePiece: (piece: PieceSymbol) => any;
+  promotePiece: (piece: PieceSymbol) => void;
 }
 
 export const PromotionModal = (props: PromotionModalProps) => {

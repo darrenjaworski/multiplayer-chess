@@ -72,10 +72,8 @@ describe("game board", () => {
     expect(topName).toHaveTextContent("darren-w");
     expect(lowerName).toHaveTextContent("darren-b");
 
-    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
     const e1 = container.querySelector('[data-square="e1"]') as HTMLElement;
     const e8 = container.querySelector('[data-square="e8"]') as HTMLElement;
-    /* eslint-enable */
 
     expect(within(e1).getByTestId("light-king")).toBeTruthy();
     expect(within(e8).getByTestId("dark-king")).toBeTruthy();

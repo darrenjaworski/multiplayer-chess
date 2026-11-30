@@ -13,7 +13,6 @@ import { theme } from "../../theme/theme";
 import { OnlineGame } from "../OnlineGame";
 
 const { socket } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { EventEmitter } = require("events");
   const emitter = new EventEmitter();
   return { socket: Object.assign(emitter, { emit: vi.fn() }) };
@@ -89,7 +88,9 @@ describe("online game screen", () => {
     act(() => {
       socket
         .listeners("gameNotFound")
-        .forEach((listener: Function) => listener({ gameId: "abc" }));
+        .forEach((listener: (event: { gameId: string }) => void) =>
+          listener({ gameId: "abc" }),
+        );
     });
 
     expect(screen.queryByTestId("game")).not.toBeInTheDocument();

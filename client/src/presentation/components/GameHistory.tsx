@@ -27,7 +27,7 @@ export const GameHistory = () => {
         const moveColorText = move.color === "w" ? "white -" : "black -";
         const pieceNameText = PieceToEnglishMap[move.piece];
 
-        const didCapture = move?.captured;
+        const didCapture = move.captured;
         const didCheck = move.san.slice(-1) === "+";
 
         let captureText = "";

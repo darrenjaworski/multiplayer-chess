@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { Chess, Move, PieceSymbol, Square } from "chess.js";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   PieceDropHandlerArgs,
   Chessboard as ReactChessboard,
@@ -22,6 +22,7 @@ import { movePieceSound, pieceCaptureSound } from "../soundEffects";
 import { useBoardTheme } from "../theme/theme";
 import { CompletionModal } from "./CompletionModal";
 import { PromotionModal } from "./PromotionModal";
+import { needsPromotionChoice } from "./promotion";
 
 export interface ChessboardProps {
   id?: string;
@@ -72,13 +73,15 @@ export const Chessboard = ({
   const [validMoveStyles, setValidMoveStyles] = useState<
     Partial<Record<Square, Record<string, string | number>>>
   >({});
-  const [isCompletionModalOpen, setCompletionModalOpen] = useState(false);
+  const [isCompletionModalOpen, setCompletionModalOpen] = useState(isEndgame);
 
-  useEffect(() => {
-    if (isEndgame) {
-      setCompletionModalOpen(true);
-    }
-  }, [isEndgame]);
+  // Open the completion dialog when the game ends (adjusting state during
+  // render, as React recommends, instead of in an effect).
+  const [wasEndgame, setWasEndgame] = useState(isEndgame);
+  if (isEndgame !== wasEndgame) {
+    setWasEndgame(isEndgame);
+    if (isEndgame) setCompletionModalOpen(true);
+  }
 
   const clearValidMovesStyles = (): void => {
     if (Object.keys(validMoveStyles).length === 0) return;
@@ -130,12 +133,11 @@ export const Chessboard = ({
     if (disableMoves || !to) return false;
     const sourceSquare = from as Square;
     const targetSquare = to as Square;
-    const localGame = new Chess(gameFEN);
-    const moves = localGame.moves({
-      square: sourceSquare,
-      verbose: true,
-    }) as MoveTo[];
-    const canPromote = moves.some((move) => move?.promotion);
+    const canPromote = needsPromotionChoice(
+      gameFEN,
+      sourceSquare,
+      targetSquare,
+    );
     if (canPromote) {
       setPromotionFromTo({ from: sourceSquare, to: targetSquare });
       setPromotionModalOpen(true);

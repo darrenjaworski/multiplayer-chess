@@ -138,7 +138,6 @@ export const GamePlayer = (props: GamePlayerProps) => {
           handleClick={handleUndoClick}
           disabled={shouldDisable}
           color={piecesColor}
-          turn={gameTurn}
         >
           undo last move
         </UndoButton>

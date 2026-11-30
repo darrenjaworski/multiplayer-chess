@@ -17,7 +17,7 @@ export const Modal = (props: ModalProps) => {
   const { isOpen, handleClose, children } = props;
   const theme = useTheme();
 
-  let modalStyles = {
+  const modalStyles = {
     overlay: {
       zIndex: 10,
       backgroundColor: "rgba(0,0,0, .75)",

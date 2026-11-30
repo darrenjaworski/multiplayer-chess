@@ -1,4 +1,5 @@
 import { PieceSymbol } from "chess.js";
+import type { PieceRenderObject } from "react-chessboard";
 import {
   FaChessBishop,
   FaChessKing,
@@ -108,7 +109,7 @@ export const generateTheme = (options: BoardOptions): BoardTheme => {
       };
       return pieces;
     },
-    {} as Record<string, any>,
+    {} as PieceRenderObject,
   );
 
   return {

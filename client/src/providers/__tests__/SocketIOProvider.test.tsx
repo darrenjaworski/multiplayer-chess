@@ -7,7 +7,6 @@ import { createRealStore } from "../../test-config/realStore";
 import { SocketIOProvider } from "../SocketIOProvider";
 
 const { socket } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { EventEmitter } = require("events");
   return { socket: Object.assign(new EventEmitter(), { connected: false }) };
 });

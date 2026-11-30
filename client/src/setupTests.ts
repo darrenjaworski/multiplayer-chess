@@ -3,5 +3,5 @@ import ReactModal from "react-modal";
 
 // #root doesn't exist in tests...
 import { vi } from "vitest";
-vi.spyOn(ReactModal, "setAppElement").mockImplementation((_param) => {});
+vi.spyOn(ReactModal, "setAppElement").mockImplementation(() => {});
 vi.mock("socket.io-client");

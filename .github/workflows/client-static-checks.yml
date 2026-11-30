@@ -34,6 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run tsc
       - run: npm run test:report -- --reporter=verbose
       - run: npm run build

@@ -23,11 +23,11 @@ export function useJoinGame({
   preferredColor,
 }: JoinGameOptions) {
   const isOnline = useAppSelector(getIsOnlineGame);
-  const [notFound, setNotFound] = useState(false);
+  // The id the server reported missing, so a new gameId starts out found.
+  const [missingGameId, setMissingGameId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOnline) return;
-    setNotFound(false);
 
     const join = () => {
       const seatToken = getSeatToken(gameId);
@@ -39,7 +39,7 @@ export function useJoinGame({
       });
     };
     const onNotFound = (event: { gameId: string }) => {
-      if (event.gameId === gameId) setNotFound(true);
+      if (event.gameId === gameId) setMissingGameId(gameId);
     };
 
     socket.on(SocketEvents.gameNotFound, onNotFound);
@@ -53,5 +53,5 @@ export function useJoinGame({
     };
   }, [gameId, playerName, preferredColor, isOnline]);
 
-  return { notFound };
+  return { notFound: missingGameId === gameId };
 }

@@ -1,25 +1,28 @@
 import React from "react";
 
-interface Internalstate {
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-export class ErrorBoundary extends React.Component {
-  constructor(props: any) {
-    super(props);
-    this.state = { hasError: false } as Internalstate;
-  }
+export class ErrorBoundary extends React.Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
 
-  static getDerivedStateFromError(_error: any) {
+  static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
   }
 
-  componentDidCatch(error: any, errorInfo: any) {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error(error, errorInfo);
   }
 
   render() {
-    // @ts-ignore
     if (this.state.hasError) {
       return (
         <div data-testid="error-boundary">
@@ -27,8 +30,6 @@ export class ErrorBoundary extends React.Component {
         </div>
       );
     }
-
-    // @ts-ignore
     return this.props.children;
   }
 }

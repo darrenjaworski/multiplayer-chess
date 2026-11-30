@@ -2,61 +2,43 @@ import type { Color } from "chess.js";
 import React, { useEffect, useState } from "react";
 import { Button } from "../atoms/Button";
 
+/** How long undo stays available after it becomes enabled. */
+const UNDO_WINDOW_MS = 5000;
+
 interface UndoButtonProps {
   handleClick: () => void;
   disabled: boolean;
   color: Color;
   children: React.ReactElement | string;
-  turn: Color;
 }
 
-type TimeoutRefState = undefined | NodeJS.Timeout;
+export const UndoButton = ({
+  handleClick,
+  disabled,
+  color,
+  children,
+}: UndoButtonProps) => {
+  const [expired, setExpired] = useState(false);
 
-const defaultTimeoutState: TimeoutRefState = undefined;
-
-export const UndoButton = (props: UndoButtonProps) => {
-  const { handleClick, disabled, color, children } = props;
-  const [buttonTimeout, setButtonTimeout] = useState(false);
-  const [timeoutRef, setTimeoutRef] = useState(
-    defaultTimeoutState as TimeoutRefState,
-  );
+  // Each time undo becomes available again it gets a fresh window
+  // (adjusting state during render rather than in an effect).
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+  if (disabled !== wasDisabled) {
+    setWasDisabled(disabled);
+    setExpired(false);
+  }
 
   useEffect(() => {
-    if (disabled) {
-      setButtonTimeout(false);
-      if (timeoutRef) clearTimeoutRef(timeoutRef);
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      setButtonTimeout(true);
-      clearTimeoutRef(timeout);
-    }, 5000);
-
-    setTimeoutRef(timeout);
-
-    return function cleanup() {
-      setButtonTimeout(false);
-      if (timeoutRef) clearTimeoutRef(timeoutRef);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (disabled) return;
+    const timeout = setTimeout(() => setExpired(true), UNDO_WINDOW_MS);
+    return () => clearTimeout(timeout);
   }, [disabled]);
-
-  const handleUndoWithtimer = () => {
-    if (timeoutRef) clearTimeoutRef(timeoutRef);
-    handleClick();
-  };
-
-  const clearTimeoutRef = (ref: NodeJS.Timeout) => {
-    setTimeoutRef(undefined);
-    clearTimeout(ref);
-  };
 
   return (
     <Button
       data-testid={`${color}-undo`}
-      disabled={disabled || buttonTimeout}
-      onClick={handleUndoWithtimer}
+      disabled={disabled || expired}
+      onClick={handleClick}
       title="undo previous move"
     >
       {children}

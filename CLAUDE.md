@@ -27,6 +27,7 @@ Client (`cd client`):
 npm run dev                          # vite dev server
 npm run build                        # production build to client/dist
 npm run tsc                          # type-check only
+npm run lint                         # eslint + prettier --check
 npm run test:report                  # vitest run (single pass, no watch)
 npx vitest run src/presentation/components/__tests__/Chessboard.test.tsx   # one file
 npx vitest run -t "test name"        # by test name

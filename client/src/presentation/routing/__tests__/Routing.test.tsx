@@ -9,7 +9,6 @@ import { theme } from "../../theme/theme";
 import { routes } from "../Routing";
 
 const { socket } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { EventEmitter } = require("events");
   const emitter = new EventEmitter();
   return { socket: Object.assign(emitter, { emit: vi.fn() }) };

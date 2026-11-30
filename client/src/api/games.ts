@@ -7,7 +7,7 @@ export interface GameSummary {
   blackPlayer?: string;
 }
 
-const serverUrl = (import.meta as any).env.VITE_WEBSOCKETS_URL ?? "";
+const serverUrl = import.meta.env.VITE_WEBSOCKETS_URL ?? "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${serverUrl}${path}`, init);

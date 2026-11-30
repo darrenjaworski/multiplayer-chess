@@ -175,9 +175,10 @@ export const GameSlice = createSlice({
   reducers: {
     updateGame: (state, action: PayloadAction<UpdateGamePayload>) => {
       const game = new Chess(action.payload.fen);
-      const updatedHistory = action.payload.move
-        ? [...state.history, toPlainMove(action.payload.move)]
-        : [...state.history];
+      const updatedHistory = [
+        ...state.history,
+        toPlainMove(action.payload.move),
+      ];
 
       state.fen = game.fen();
       state.turn = game.turn();
@@ -212,7 +213,7 @@ export const GameSlice = createSlice({
         remotePlayer("b", undefined, null),
       ],
     }),
-    undoMove: (state, _action: PayloadAction<void>) => {
+    undoMove: (state) => {
       const game = new Chess();
       [...state.history].forEach((move) => {
         game.move(move.san);
@@ -239,9 +240,7 @@ export const GameSlice = createSlice({
       state.history = plainHistory(game);
     },
     updatePlayerClock: (state, action: PayloadAction<number>) => {
-      const fullClockHistory = state.playerClockHistory
-        ? [...state.playerClockHistory]
-        : [];
+      const fullClockHistory = [...state.playerClockHistory];
 
       const previousTurn = state.turn === "w" ? "b" : "w";
 
@@ -249,7 +248,8 @@ export const GameSlice = createSlice({
         (moveElapsed) => moveElapsed.history.color === previousTurn,
       );
 
-      const latestClockHistory = playerClockHistory.slice(-1)[0];
+      // at() is typed as possibly undefined, which it is for a first move.
+      const latestClockHistory = playerClockHistory.at(-1);
 
       let elapsedTime = 0;
       if (latestClockHistory) {
@@ -278,7 +278,7 @@ export const GameSlice = createSlice({
     updatePlayerForfeit: (state, action: PayloadAction<Color>) => {
       state.playerForfeit = action.payload;
     },
-    resetGame: (state, _action: PayloadAction<void>) => {
+    resetGame: (state) => {
       const players = state.players;
       return { ...initialState, players: players };
     },

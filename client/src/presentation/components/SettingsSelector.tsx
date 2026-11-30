@@ -63,42 +63,50 @@ export const OptionsSelector = () => {
     dispatch(playSounds(shouldPlaySounds ? false : true));
   };
 
+  const soundLabel = `turn sound effects ${shouldPlaySounds ? "off" : "on"}`;
+  const boardLabel = `switch to ${
+    currentMode === "dark" ? nextDarkBoardTheme : nextLightBoardTheme
+  } board theme`;
+  const modeLabel = `switch to ${currentMode === "dark" ? "light" : "dark"} mode`;
+
   return (
     <FixedActionButtons>
-      <IconSelectorButton>
+      <IconSelectorButton
+        onClick={toggleSoundEffects}
+        aria-label={soundLabel}
+        title={soundLabel}
+      >
         {shouldPlaySounds ? (
-          <FaVolumeUp
-            onClick={toggleSoundEffects}
-            title={`turn sound effects ${shouldPlaySounds ? "off" : "on"}`}
-          />
+          <FaVolumeUp aria-hidden />
         ) : (
-          <FaVolumeMute
-            onClick={toggleSoundEffects}
-            title={`turn sound effects ${shouldPlaySounds ? "off" : "on"}`}
-          />
+          <FaVolumeMute aria-hidden />
         )}
       </IconSelectorButton>
-      <IconSelectorButton>
-        <FaChessBoard
-          onClick={toggleBoardTheme}
-          title={`switch to ${
-            currentMode === "dark" ? nextDarkBoardTheme : nextLightBoardTheme
-          } board theme`}
-        />
+      <IconSelectorButton
+        onClick={toggleBoardTheme}
+        aria-label={boardLabel}
+        title={boardLabel}
+      >
+        <FaChessBoard aria-hidden />
       </IconSelectorButton>
       <IconSelectorButton
         onClick={toggleTheme}
-        title={`switch to ${currentMode === "dark" ? "light" : "dark"} mode`}
+        aria-label={modeLabel}
+        title={modeLabel}
         data-testid="theme-selector"
       >
-        {currentMode === "dark" ? <WiDaySunny /> : <MdNightlight />}
+        {currentMode === "dark" ? (
+          <WiDaySunny aria-hidden />
+        ) : (
+          <MdNightlight aria-hidden />
+        )}
       </IconSelectorButton>
     </FixedActionButtons>
   );
 };
 
-function findNext(array: any, item: any) {
-  const currentIndex = array.findIndex((d: any) => d === item);
-  if (currentIndex + 1 > array.length - 1) return array[0];
-  return array[currentIndex + 1];
+/** The item after `item` in `array`, wrapping around to the first. */
+function findNext<T>(array: readonly T[], item: T): T {
+  const currentIndex = array.indexOf(item);
+  return array[(currentIndex + 1) % array.length];
 }

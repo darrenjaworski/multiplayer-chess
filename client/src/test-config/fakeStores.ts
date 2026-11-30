@@ -193,7 +193,7 @@ export function createStoreWithGameState(gameState: Chess) {
   const gameHistory = gameState.history({ verbose: true }) as Move[];
   const captured = gameHistory.reduce(
     (capturedList: Piece[], move: Move): Piece[] => {
-      if (move?.captured) {
+      if (move.captured) {
         const capturedPiece: Piece = {
           type: move.captured,
           color: move.color === "w" ? "w" : "b",

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOpenGames } from "../useOpenGames";
 
 const { socket, fetchOpenGames } = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { EventEmitter } = require("events");
   return { socket: new EventEmitter(), fetchOpenGames: vi.fn() };
 });

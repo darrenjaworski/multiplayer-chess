@@ -44,7 +44,7 @@ export const GameTicker = () => {
   const pgn = useAppSelector(getPGN);
 
   useEffect(() => {
-    if (!scrollElement?.current) return;
+    if (!scrollElement.current) return;
     scrollElement.current.scrollLeft = scrollElement.current.scrollWidth;
   });
 

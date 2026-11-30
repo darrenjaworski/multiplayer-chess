@@ -12,6 +12,7 @@ React + Vite + Redux Toolkit. See the [project plan](../README.md), and `CLAUDE.
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run tsc` | Type-check |
+| `npm run lint` | ESLint, plus Prettier's format check |
 | `npm test` | Vitest in watch mode |
 | `npm run test:report` | Run the tests once |
 
