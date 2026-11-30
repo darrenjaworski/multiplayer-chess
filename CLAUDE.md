@@ -68,14 +68,15 @@ Design rules: the server keeps a RESTful API, with Socket.IO used only where sea
 
 REST, in `games.controller.ts`:
 
-| Method and path | Purpose |
-|---|---|
-| `GET /games` | Summaries of all stored games |
+| Method and path          | Purpose                                                                |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `GET /games`             | Summaries of all stored games                                          |
 | `GET /games?status=open` | Games with one connected player waiting. Any other status returns 400. |
-| `POST /games` | Create an empty game. The server picks the id with `randomUUID`. |
-| `GET /games/:id` | Full game state, or 404 |
+| `POST /games`            | Create an empty game. The server picks the id with `randomUUID`.       |
+| `GET /games/:id`         | Full game state, or 404                                                |
 
 Socket.IO, in `gateway.ts`:
+
 - Client to server: `joinGame` (take a seat or spectate), `leaveGame`, `makeMove`, `resign`.
 - Server to client: `playerAssigned` (your color, or `null` for spectators, plus a `seatToken` the first time a seat is taken), `invalidRequest` (a payload failed validation), `gameEvent` (authoritative state, sent to the game's room), `invalidMove` (with a `reason`, followed by `gameEvent` so the client resyncs), `gameNotFound`, and `openGamesChanged`. The last carries no payload and tells clients to refetch `GET /games?status=open`.
 - Games must exist before anyone joins. Joining an unknown id gets `gameNotFound` and never creates a game.
@@ -109,3 +110,7 @@ A flat `routes` array with no nesting and no route actions: `/` (start), `/local
 - `client/src/test-config/renderComponentWith.tsx` provides render helpers that wrap components with a `redux-mock-store` store, the Emotion theme, and a router (`renderComponentWithStore`, `renderComponentWithRouter`, `renderAtomWithPropsAndTheme`, and others).
 - `client/src/test-config/fakeStores.ts` provides prebuilt mock stores for common positions: black to move, captured pieces, a pawn ready to promote, forfeit, custom players, or any `Chess` instance through `createStoreWithGameState`. Mock stores record dispatched actions but do not run reducers.
 - Tests live in `__tests__/` directories next to the code they cover. Newer tests mock the socket with a Node `EventEmitter` via `vi.hoisted` and use `createRealStore()` (`test-config/realStore.ts`) to assert on real reducer output. Router tests mount `routes` with `createMemoryRouter`.
+
+### Committing style
+
+Please use conventional commits to commit code.
