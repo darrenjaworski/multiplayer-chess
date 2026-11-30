@@ -15,6 +15,7 @@ React + Vite + Redux Toolkit. See the [project plan](../README.md), and `CLAUDE.
 | `npm run lint` | ESLint, plus Prettier's format check |
 | `npm test` | Vitest in watch mode |
 | `npm run test:report` | Run the tests once |
+| `npm run test:coverage` | Run the tests once with a coverage report |
 
 ## Configuration
 

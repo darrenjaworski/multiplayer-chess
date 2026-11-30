@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createStoreWithHistory } from "../../../test-config/fakeStores";
 import { renderComponentWithStore } from "../../../test-config/renderComponentWith";
@@ -27,8 +28,14 @@ describe("GameTicker", () => {
     expect(showHistoryButton).not.toHaveAttribute("disabled");
   });
 
-  it.skip("displays modal when show full history is clicked", () => {
-    // Skipped: modal is not rendered in the current UI
-    // If modal is restored, update this test to match the new implementation
+  it("opens the full move history and closes it again", async () => {
+    renderComponentWithStore(<GameTicker />, createStoreWithHistory());
+
+    await userEvent.click(screen.getByTitle("show game history details"));
+    const history = screen.getByTestId("full-history-modal");
+    expect(history).toHaveTextContent(/knight/i);
+
+    await userEvent.click(screen.getByTitle("close history modal"));
+    expect(screen.queryByTestId("full-history-modal")).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   syncRemoteGame,
@@ -113,5 +114,38 @@ describe("CompletionModal", () => {
     expect(
       screen.getByRole("button", { name: /set up a new game/i }),
     ).toBeInTheDocument();
+  });
+
+  it("resets a local game and closes the dialog", async () => {
+    const store = createRealStore();
+    playSans(store, "e4");
+    store.dispatch(updatePlayerForfeit("w"));
+    const handleClose = vi.fn();
+    renderComponentWithStore(
+      <CompletionModal isOpen handleClose={handleClose} />,
+      store,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /reset the game/i }),
+    );
+
+    expect(store.getState().game.history).toEqual([]);
+    expect(store.getState().game.playerForfeit).toBeNull();
+    expect(handleClose).toHaveBeenCalled();
+  });
+
+  it("goes back to the start page to set up a new game", async () => {
+    window.history.pushState({}, "", "/local");
+    const store = createRealStore();
+    store.dispatch(updatePlayerForfeit("w"));
+    renderModal(store);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /set up a new game/i }),
+    );
+
+    expect(window.location.pathname).toBe("/");
+    expect(store.getState().game.playerForfeit).toBeNull();
   });
 });
